@@ -1,0 +1,3030 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>伯乐赛马</title>
+<style>
+/* 伯乐赛马 · 界面样式（宣纸 + 墨色 + 朱砂） */
+:root {
+  --paper: #f6efdf;
+  --paper2: #efe5cf;
+  --paper3: #e3d6ba;
+  --ink: #2e2620;
+  --ink2: #5b4636;
+  --ink3: #8a7562;
+  --red: #b8402e;
+  --red2: #8f2f20;
+  --gold: #c79a3b;
+  --green: #3c8f6b;
+  --blue: #2f6fb5;
+  --serif: KaiTi, STKaiti, "楷体", "Kaiti SC", "Noto Serif SC", "Songti SC", serif;
+  --sans: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #1c1713;
+  overflow: hidden;
+  font-family: var(--sans);
+  color: var(--ink);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#stage-wrap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(100vw, calc(100vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  font-size: calc(min(100vw, calc(100vh * 16 / 9)) / 80);
+  overflow: hidden;
+  background: #6db9ea;
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hidden { display: none !important; }
+
+/* ---------- 通用组件 ---------- */
+.btn {
+  font-family: var(--sans);
+  font-size: 1.05em;
+  padding: 0.55em 1.25em;
+  border-radius: 0.35em;
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  cursor: pointer;
+  transition: transform 0.08s, filter 0.12s;
+  white-space: nowrap;
+}
+.btn:hover { filter: brightness(1.15); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--red); border-color: var(--red2); }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.ghost:hover { background: rgba(91, 70, 54, 0.1); }
+.btn.small { font-size: 0.86em; padding: 0.35em 0.8em; }
+.btn:disabled { opacity: 0.38; cursor: not-allowed; filter: none; }
+
+.chip {
+  background: rgba(46, 38, 32, 0.82);
+  color: var(--paper);
+  padding: 0.3em 0.8em;
+  border-radius: 0.3em;
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.78em;
+  padding: 0.1em 0.5em;
+  border-radius: 0.25em;
+  background: var(--gold);
+  color: #fff;
+  vertical-align: middle;
+}
+.tag.red { background: var(--red); }
+.tag.green { background: var(--green); }
+.tag.blue { background: var(--blue); }
+.tag.gray { background: var(--ink3); }
+
+/* ---------- 覆盖层与面板 ---------- */
+#overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(28, 22, 16, 0.38);
+  pointer-events: auto;
+  padding: 1em;
+}
+.screen.clear { background: rgba(28, 22, 16, 0.12); }
+
+.panel {
+  background: var(--paper);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(120, 96, 60, 0.035) 0 1px, transparent 1px 3px);
+  border: 0.16em solid var(--ink2);
+  border-radius: 0.6em;
+  box-shadow: 0 0.5em 1.6em rgba(0, 0, 0, 0.38), inset 0 0 0 0.22em var(--paper), inset 0 0 0 0.26em rgba(91, 70, 54, 0.35);
+  padding: 1.4em 1.8em;
+  max-width: 74em;
+  max-height: 100%;
+  overflow: auto;
+}
+.panel.narrow { max-width: 44em; }
+.panel.wide { width: 74em; }
+
+h1.title {
+  font-family: var(--serif);
+  font-size: 4.6em;
+  margin: 0;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+  text-shadow: 0 0.04em 0 var(--paper3);
+  text-align: center;
+}
+h2 {
+  font-family: var(--serif);
+  font-size: 1.9em;
+  margin: 0 0 0.5em;
+  letter-spacing: 0.06em;
+}
+h3 {
+  font-family: var(--serif);
+  font-size: 1.3em;
+  margin: 0 0 0.4em;
+  color: var(--ink2);
+}
+.sub { color: var(--ink3); font-size: 0.95em; }
+.center { text-align: center; }
+.row { display: flex; gap: 1em; align-items: center; }
+.row.wrap { flex-wrap: wrap; }
+.row.center { justify-content: center; }
+.col { display: flex; flex-direction: column; gap: 0.7em; }
+.grow { flex: 1 1 auto; min-width: 0; }
+.mt { margin-top: 0.9em; }
+.mb { margin-bottom: 0.9em; }
+.sep { height: 1px; background: rgba(91, 70, 54, 0.3); margin: 0.8em 0; }
+
+.bar {
+  height: 0.55em;
+  background: var(--paper3);
+  border-radius: 0.3em;
+  overflow: hidden;
+  position: relative;
+}
+.bar > i { display: block; height: 100%; background: var(--red); border-radius: 0.3em; }
+.bar > i.ghost { position: absolute; left: 0; top: 0; background: rgba(91, 70, 54, 0.28); }
+
+.stat-line {
+  display: grid;
+  grid-template-columns: 2.6em 1fr 2.2em;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.9em;
+}
+.stat-line b { text-align: right; font-weight: 600; }
+
+/* ---------- 标题 ---------- */
+.title-box { text-align: center; }
+.title-box .seal {
+  display: inline-block;
+  background: var(--red);
+  color: var(--paper);
+  font-family: var(--serif);
+  padding: 0.15em 0.5em;
+  border-radius: 0.2em;
+  font-size: 1.1em;
+  margin-bottom: 0.6em;
+  letter-spacing: 0.2em;
+}
+.title-box .tagline {
+  font-family: var(--serif);
+  font-size: 1.4em;
+  color: var(--ink2);
+  letter-spacing: 0.4em;
+  margin: 0.4em 0 1.4em;
+}
+.title-box .btn { font-size: 1.2em; min-width: 9em; }
+.title-foot {
+  margin-top: 1.2em;
+  font-size: 0.85em;
+  color: var(--ink3);
+}
+
+/* ---------- 选马 ---------- */
+.cards { display: flex; gap: 1em; justify-content: center; flex-wrap: wrap; }
+.card {
+  width: 19em;
+  background: var(--paper2);
+  border: 1.5px solid rgba(91, 70, 54, 0.45);
+  border-radius: 0.5em;
+  padding: 0.9em 1em 1em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+.card canvas { width: 100%; height: 7.6em; display: block; }
+.card .name { font-family: var(--serif); font-size: 1.7em; }
+.card .desc { font-size: 0.86em; color: var(--ink2); min-height: 2.6em; line-height: 1.45; }
+.quirk { font-size: 0.85em; color: var(--ink2); }
+.quirk b { color: var(--red); }
+
+/* ---------- 马房 ---------- */
+.hub { display: grid; grid-template-columns: 20em 1fr; gap: 1.4em; }
+.horse-box {
+  background: var(--paper2);
+  border: 1.5px solid rgba(91, 70, 54, 0.45);
+  border-radius: 0.5em;
+  padding: 0.9em 1em;
+}
+.horse-box canvas { width: 100%; height: 8em; display: block; }
+.race-box {
+  background: var(--paper2);
+  border: 1.5px solid rgba(91, 70, 54, 0.45);
+  border-radius: 0.5em;
+  padding: 0.9em 1.1em;
+}
+.strip { display: flex; height: 1.3em; border: 1.5px solid var(--ink2); border-radius: 0.3em; overflow: hidden; }
+.strip > span { display: block; height: 100%; }
+.strip-labels { display: flex; font-size: 0.72em; color: var(--ink2); margin-top: 0.15em; }
+.strip-labels > span { display: block; text-align: center; overflow: hidden; white-space: nowrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.2em 0.9em; font-size: 0.8em; color: var(--ink2); margin-top: 0.4em; }
+.legend i { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 0.15em; margin-right: 0.3em; vertical-align: -0.08em; border: 1px solid rgba(0, 0, 0, 0.25); }
+
+.act-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5em; }
+.act {
+  background: var(--paper);
+  border: 1.5px solid rgba(91, 70, 54, 0.5);
+  border-radius: 0.4em;
+  padding: 0.45em 0.5em;
+  text-align: center;
+  cursor: pointer;
+  font-family: var(--sans);
+  color: var(--ink);
+  font-size: 0.9em;
+  line-height: 1.35;
+}
+.act:hover { background: #fff8e6; border-color: var(--red); }
+.act:disabled { opacity: 0.4; cursor: not-allowed; }
+.act b { display: block; font-size: 1.05em; }
+.act small { color: var(--ink3); }
+
+.slots { display: inline-flex; gap: 0.25em; vertical-align: middle; }
+.slots i { width: 0.8em; height: 0.8em; border-radius: 50%; border: 1.5px solid var(--ink2); display: block; }
+.slots i.on { background: var(--red); border-color: var(--red); }
+
+/* ---------- 赛前 / 结果 ---------- */
+table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+table.tbl th, table.tbl td { padding: 0.32em 0.6em; text-align: left; border-bottom: 1px solid rgba(91, 70, 54, 0.18); }
+table.tbl th { color: var(--ink3); font-weight: 600; font-size: 0.88em; }
+table.tbl td.num, table.tbl th.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.tbl tr.me td { background: rgba(184, 64, 46, 0.1); font-weight: 600; }
+.swatch { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 0.15em; margin-right: 0.4em; vertical-align: -0.05em; border: 1px solid rgba(0, 0, 0, 0.3); }
+
+.big-place {
+  font-family: var(--serif);
+  font-size: 3.4em;
+  line-height: 1;
+  color: var(--red);
+}
+.money { color: var(--gold); font-weight: 700; }
+
+/* ---------- HUD ---------- */
+#hud { position: absolute; inset: 0; pointer-events: none; }
+.hud-top {
+  position: absolute;
+  left: 1em; right: 4em; top: 0.7em;
+  display: flex; align-items: center; gap: 0.8em;
+}
+.prog { position: relative; flex: 1 1 auto; height: 1.5em; }
+.prog-bar {
+  position: absolute; left: 0; right: 0; top: 0.45em; height: 0.6em;
+  border-radius: 0.3em; border: 1.5px solid rgba(46, 38, 32, 0.85);
+  background: #ddd;
+  overflow: hidden;
+}
+.prog-dots { position: absolute; left: 0; right: 0; top: 0; height: 1.5em; }
+.prog-dots i {
+  position: absolute; top: 0.32em; width: 0.86em; height: 0.86em; margin-left: -0.43em;
+  border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+.prog-dots i.me { width: 1.1em; height: 1.1em; margin-left: -0.55em; top: 0.2em; border-color: #fff; box-shadow: 0 0 0 2px var(--red); }
+
+.hud-rank {
+  position: absolute; left: 1em; top: 3.2em;
+  background: rgba(246, 239, 223, 0.88);
+  border: 1.5px solid rgba(91, 70, 54, 0.6);
+  border-radius: 0.4em;
+  padding: 0.3em 0.5em;
+  font-size: 0.82em;
+  min-width: 9.5em;
+}
+.hud-rank div { display: flex; align-items: center; gap: 0.4em; padding: 0.08em 0; }
+.hud-rank div.me { font-weight: 700; color: var(--red); }
+.hud-rank .n { width: 1.2em; color: var(--ink3); }
+.hud-rank .gap { margin-left: auto; color: var(--ink3); font-variant-numeric: tabular-nums; }
+
+.hud-bottom {
+  position: absolute; left: 50%; bottom: 0.7em; transform: translateX(-50%);
+  width: 50em;
+  background: rgba(246, 239, 223, 0.93);
+  border: 1.5px solid var(--ink2);
+  border-radius: 0.5em;
+  padding: 0.5em 0.8em;
+  display: flex; flex-direction: column; gap: 0.4em;
+  pointer-events: auto;
+}
+.hb-row { display: flex; align-items: center; gap: 0.6em; }
+.hb-label { font-size: 0.82em; color: var(--ink2); width: 2.4em; }
+.hb-num { font-size: 0.82em; width: 4.6em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
+.hb-spacer { flex: 1 1 auto; }
+.hb-status { font-size: 0.82em; color: var(--ink2); white-space: nowrap; }
+.stamina {
+  position: relative; flex: 1 1 auto; height: 1.05em;
+  background: var(--paper3); border: 1.5px solid var(--ink2); border-radius: 0.55em; overflow: hidden;
+}
+.st-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(90deg, #3c8f6b, #7cc26a); transition: background 0.2s; }
+.st-fill.warn { background: linear-gradient(90deg, #d08a2a, #e6b84a); }
+.st-fill.bad { background: linear-gradient(90deg, #a8321f, #d2503a); }
+.st-need {
+  position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px;
+  background: var(--ink); border-radius: 2px;
+}
+.pace { display: flex; border: 1.5px solid var(--ink2); border-radius: 0.35em; overflow: hidden; }
+.pace-seg {
+  padding: 0.18em 0.85em; font-size: 0.9em; cursor: pointer; background: var(--paper2); color: var(--ink2);
+  border-right: 1px solid rgba(91, 70, 54, 0.35);
+}
+.pace-seg:last-child { border-right: none; }
+.pace-seg.on { background: var(--ink); color: var(--paper); font-weight: 700; }
+.pace-seg.on[data-p="0"] { background: var(--green); }
+.pace-seg.on[data-p="2"] { background: var(--red); }
+.whips { display: flex; gap: 0.2em; }
+.whips i { width: 0.5em; height: 1.2em; border-radius: 0.15em; background: var(--red); display: block; }
+.whips i.used { background: var(--paper3); }
+.speed { font-size: 1.35em; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 4.4em; text-align: right; }
+.speed small { font-size: 0.5em; font-weight: 400; color: var(--ink3); margin-left: 0.2em; }
+
+#banner {
+  position: absolute; left: 0; right: 0; top: 20%;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 3.2em;
+  color: #fff;
+  text-shadow: 0 0.06em 0.2em rgba(0, 0, 0, 0.55), 0 0 0.1em rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+  letter-spacing: 0.1em;
+}
+#banner.show { opacity: 1; }
+#banner.red { color: #ffd9cf; }
+#banner.gold { color: #ffe9a8; }
+#banner.small { font-size: 1.9em; top: 24%; }
+
+#btn-pause {
+  position: absolute; right: 0.8em; top: 0.6em;
+  width: 2.2em; height: 2.2em; border-radius: 0.4em;
+  border: 1.5px solid rgba(46, 38, 32, 0.85);
+  background: rgba(246, 239, 223, 0.9);
+  color: var(--ink); font-size: 1em; cursor: pointer; pointer-events: auto;
+}
+
+.touch { position: absolute; bottom: 5.6em; display: none; flex-direction: column; gap: 0.5em; pointer-events: auto; }
+.touch-left { left: 1em; }
+.touch-right { right: 1em; align-items: flex-end; }
+.touch button {
+  font-family: var(--sans); font-size: 1.05em; padding: 0.7em 1.1em; border-radius: 0.5em;
+  border: 1.5px solid rgba(46, 38, 32, 0.8); background: rgba(246, 239, 223, 0.85); color: var(--ink);
+}
+.touch button.whip { background: var(--red); color: #fff; border-color: var(--red2); }
+@media (hover: none), (pointer: coarse) {
+  .touch { display: flex; }
+}
+
+/* ---------- 暂停 / 帮助 ---------- */
+.help-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em 1.6em; font-size: 0.9em; line-height: 1.6; }
+.help-grid h4 { margin: 0.2em 0 0; font-family: var(--serif); font-size: 1.15em; color: var(--red); }
+.help-grid p { margin: 0; color: var(--ink2); }
+kbd {
+  display: inline-block; min-width: 1.6em; text-align: center; padding: 0 0.35em;
+  border: 1.5px solid var(--ink2); border-bottom-width: 3px; border-radius: 0.3em;
+  background: var(--paper2); font-family: var(--sans); font-size: 0.9em;
+}
+
+.toast {
+  position: absolute; left: 50%; bottom: 6.5em; transform: translateX(-50%);
+  background: rgba(46, 38, 32, 0.9); color: var(--paper);
+  padding: 0.4em 1em; border-radius: 0.35em; font-size: 0.92em;
+  pointer-events: none; opacity: 0; transition: opacity 0.25s;
+  z-index: 5;
+}
+.toast.show { opacity: 1; }
+
+@media (max-width: 720px) {
+  .hub { grid-template-columns: 1fr; }
+  .help-grid { grid-template-columns: 1fr; }
+}
+
+/* 竖屏提示 */
+.rotate-hint { display: none; }
+@media (orientation: portrait) and (max-width: 760px) {
+  .rotate-hint {
+    display: block;
+    position: fixed;
+    left: 0; right: 0; bottom: 12%;
+    text-align: center;
+    color: #f6efdf;
+    font-size: 14px;
+    letter-spacing: 0.1em;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+}
+
+</style>
+</head>
+<body>
+<div id="stage-wrap">
+  <canvas id="stage"></canvas>
+
+  <!-- 比赛 HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="chip" id="hud-race"></div>
+      <div class="prog">
+        <div class="prog-bar" id="prog-bar"></div>
+        <div class="prog-dots" id="prog-dots"></div>
+      </div>
+      <div class="chip" id="hud-remain"></div>
+    </div>
+
+    <div class="hud-rank" id="hud-rank"></div>
+
+    <div class="hud-bottom">
+      <div class="hb-row">
+        <div class="hb-label">耐力</div>
+        <div class="stamina" id="stamina">
+          <div class="st-fill" id="st-fill"></div>
+          <div class="st-need" id="st-need"></div>
+        </div>
+        <div class="hb-num" id="st-num"></div>
+      </div>
+      <div class="hb-row">
+        <div class="hb-label">配速</div>
+        <div class="pace" id="pace">
+          <div class="pace-seg" data-p="0">蓄力</div>
+          <div class="pace-seg" data-p="1">巡航</div>
+          <div class="pace-seg" data-p="2">冲刺</div>
+        </div>
+        <div class="hb-label">挥鞭</div>
+        <div class="whips" id="whips"></div>
+        <div class="hb-spacer"></div>
+        <div class="hb-status" id="hb-status"></div>
+        <div class="speed"><span id="hud-speed">0</span><small>km/h</small></div>
+      </div>
+    </div>
+
+    <div id="banner"></div>
+
+    <div class="touch touch-left">
+      <button data-key="up">▲ 换道</button>
+      <button data-key="down">▼ 换道</button>
+    </div>
+    <div class="touch touch-right">
+      <button data-key="slow">减速</button>
+      <button data-key="fast">加速</button>
+      <button data-key="whip" class="whip">挥鞭</button>
+    </div>
+
+    <button id="btn-pause" title="暂停 (P)">Ⅱ</button>
+  </div>
+
+  <div id="overlay"></div>
+  <div class="rotate-hint">横屏体验更佳</div>
+</div>
+
+<script>
+/*
+ * 伯乐赛马 · 数据定义
+ * 全部马名、赛事、特性、设定均为本项目原创自撰；不使用任何第三方素材。
+ */
+(function (root) {
+  'use strict';
+
+  // ---------- 地形 ----------
+  const TERRAIN = {
+    grass: { key: 'grass', name: '草地', speed: 1.00, drain: 1.00, color: '#74b255', color2: '#63a046', tip: '标准路面' },
+    sand:  { key: 'sand',  name: '沙地', speed: 0.93, drain: 1.25, color: '#e0c483', color2: '#d0b26d', tip: '略减速、更耗力' },
+    mud:   { key: 'mud',   name: '泥地', speed: 0.87, drain: 1.40, color: '#80603f', color2: '#6e5033', tip: '明显减速、很耗力' },
+    water: { key: 'water', name: '浅滩', speed: 0.80, drain: 1.50, color: '#62b0cf', color2: '#4f9fbf', tip: '最慢、最耗力' },
+    up:    { key: 'up',    name: '上坡', speed: 0.90, drain: 1.35, color: '#93b96c', color2: '#82aa5c', tip: '减速、耗力' },
+    down:  { key: 'down',  name: '下坡', speed: 1.06, drain: 0.88, color: '#86c468', color2: '#75b359', tip: '加速、省力' }
+  };
+
+  // ---------- 配速 ----------
+  const PACE = [
+    { key: 'save',   name: '蓄力', speed: 0.87, drain: -0.55 },
+    { key: 'cruise', name: '巡航', speed: 1.00, drain: 1.15 },
+    { key: 'sprint', name: '冲刺', speed: 1.12, drain: 2.90 }
+  ];
+
+  const STAT_KEYS = ['speed', 'stamina', 'accel', 'adapt'];
+  const STAT_NAMES = { speed: '速度', stamina: '耐力', accel: '爆发', adapt: '适应' };
+  const STAT_DESC = {
+    speed: '巡航速度',
+    stamina: '耐力上限',
+    accel: '提速快慢、挥鞭效果',
+    adapt: '恶劣路面的损耗'
+  };
+
+  // ---------- 天气 ----------
+  const WEATHER = {
+    sunny:     { key: 'sunny', name: '晴', desc: '路面正常', drain: 1.0, extra: {} },
+    rain:      { key: 'rain', name: '雨', desc: '全程耗力 +6%，泥地与浅滩更难走', drain: 1.06, extra: { mud: { speed: -0.04 }, water: { speed: -0.03 } } },
+    sandstorm: { key: 'sandstorm', name: '风沙', desc: '全程耗力 +4%，沙地更陷脚', drain: 1.04, extra: { sand: { speed: -0.04 } } }
+  };
+
+  // ---------- 特性 ----------
+  const QUIRKS = {
+    iron_lung:  { name: '铁肺',   desc: '耐力上限 +18%' },
+    impatient:  { name: '急性子', desc: '前 15% 赛程速度 +5%，之后 −2%' },
+    storm:      { name: '见雨则欢', desc: '雨天不受惩罚，速度 +3%' },
+    sand_born:  { name: '沙里飞', desc: '沙地不吃亏，泥地损耗减半' },
+    water_baby: { name: '弄潮',   desc: '浅滩的减速与耗力只剩三成' },
+    follower:   { name: '跟屁虫', desc: '跟在对手身后时，省力效果翻倍' },
+    showoff:    { name: '人来疯', desc: '领先时速度 +3%，被超越后 −3%' },
+    slow_burn:  { name: '慢热',   desc: '后半程速度 +4%，前半程 −2%' },
+    stubborn:   { name: '犟脾气', desc: '挥鞭效果 +60%，但每次多耗四成耐力' },
+    mud_king:   { name: '泥腿子', desc: '泥地几乎如履平地' }
+  };
+
+  // ---------- 可选赛马（原创） ----------
+  const HORSES = [
+    {
+      id: 'taxue', name: '踏雪', coat: '#f1f1ee', coatDark: '#cfd0cc', mane: '#aeb4bd', silks: '#2f6fb5', silks2: '#f4f4f4',
+      desc: '雪原长大的白马，性子温吞，一口气能跑很远。',
+      base: { speed: 47, stamina: 74, accel: 44, adapt: 56 }, quirk: 'iron_lung'
+    },
+    {
+      id: 'zhuoyun', name: '追云', coat: '#cfa56b', coatDark: '#a9824c', mane: '#3a2818', silks: '#c9483a', silks2: '#f2d27a',
+      desc: '出闸如离弦之箭，就是耐性差了些。',
+      base: { speed: 66, stamina: 46, accel: 63, adapt: 42 }, quirk: 'impatient'
+    },
+    {
+      id: 'molei', name: '墨雷', coat: '#2c2c35', coatDark: '#1b1b22', mane: '#0d0d11', silks: '#e2b23a', silks2: '#22222a',
+      desc: '乌云般的黑驹，越下雨越兴奋。',
+      base: { speed: 60, stamina: 56, accel: 50, adapt: 41 }, quirk: 'storm'
+    },
+    {
+      id: 'chisha', name: '赤砂', coat: '#b9562f', coatDark: '#933f1e', mane: '#571e0f', silks: '#3c8f6b', silks2: '#f0ead8',
+      desc: '在戈壁长大，沙地是它的主场。',
+      base: { speed: 52, stamina: 51, accel: 48, adapt: 80 }, quirk: 'sand_born'
+    },
+    {
+      id: 'tieti', name: '铁蹄', coat: '#6f5e4d', coatDark: '#54463a', mane: '#29211b', silks: '#7a4fa3', silks2: '#f0e6ff',
+      desc: '渡口边的老把式，蹚水过河从不含糊。',
+      base: { speed: 50, stamina: 61, accel: 41, adapt: 70 }, quirk: 'water_baby'
+    },
+    {
+      id: 'qingcong', name: '青骢', coat: '#93a8ad', coatDark: '#74888d', mane: '#2c393c', silks: '#d9732b', silks2: '#2b2b2b',
+      desc: '喜欢躲在别人身后省力，最后才肯露头。',
+      base: { speed: 56, stamina: 58, accel: 71, adapt: 45 }, quirk: 'follower'
+    },
+    {
+      id: 'liaoyuan', name: '燎原', coat: '#db8c40', coatDark: '#b96f2a', mane: '#77390b', silks: '#b23a5e', silks2: '#ffe9ef',
+      desc: '一马当先时威风八面，被超了就闹脾气。',
+      base: { speed: 62, stamina: 52, accel: 56, adapt: 48 }, quirk: 'showoff'
+    },
+    {
+      id: 'yeji', name: '夜骥', coat: '#3b3449', coatDark: '#282334', mane: '#14111c', silks: '#3aa7a0', silks2: '#f2f2f2',
+      desc: '前半程不显山露水，越到后面越快。',
+      base: { speed: 54, stamina: 65, accel: 44, adapt: 58 }, quirk: 'slow_burn'
+    }
+  ];
+
+  // ---------- 对手名与毛色 ----------
+  const RIVAL_NAMES = [
+    '黑风', '金铃', '铁甲', '流星', '追电', '惊雷', '踏云', '鸣霜', '青霜', '紫燕',
+    '玉骢', '飞星', '奔霄', '逐日', '寒星', '烈风', '银鞍', '炭球'
+  ];
+  const RIVAL_COATS = [
+    { coat: '#3a3029', coatDark: '#261f1a', mane: '#120e0c' },
+    { coat: '#d8b06a', coatDark: '#b98f4f', mane: '#f3e6c4' },
+    { coat: '#8a5a3a', coatDark: '#6d4429', mane: '#2a1a10' },
+    { coat: '#5b6470', coatDark: '#454c56', mane: '#1f2429' },
+    { coat: '#b04a36', coatDark: '#8e3626', mane: '#3d140d' },
+    { coat: '#e6e2d6', coatDark: '#c6c1b3', mane: '#6b6455' },
+    { coat: '#6b4a2f', coatDark: '#523720', mane: '#1e140c' },
+    { coat: '#c99b7c', coatDark: '#a97d61', mane: '#4a2f20' }
+  ];
+  const SILKS = ['#c9483a', '#2f6fb5', '#3c8f6b', '#e2b23a', '#7a4fa3', '#d9732b', '#3aa7a0', '#b23a5e', '#4a4a4a', '#8fae3a'];
+
+  // ---------- 赛事（原创） ----------
+  const RACES = [
+    {
+      id: 'r1', name: '十里铺春赛', dist: 800, tier: 0, aiBase: 48, weather: 'sunny', courseSeed: 11,
+      prize: [500, 250, 120], consolation: 0,
+      profile: ['grass', 'sand', 'grass', 'down', 'grass'],
+      desc: '乡间小赛。只在出闸后的第一段沙地吃点亏，适合练手。'
+    },
+    {
+      id: 'r2', name: '河湾渡口赛', dist: 1000, tier: 1, aiBase: 48, weather: 'rain', courseSeed: 23,
+      prize: [900, 450, 220], consolation: 40,
+      profile: ['water', 'grass', 'mud', 'grass', 'up', 'down', 'grass'],
+      desc: '雨天渡口。浅滩和泥地连着来，蹚水最费力气。'
+    },
+    {
+      id: 'r3', name: '黄沙驿道赛', dist: 1300, tier: 2, aiBase: 51, weather: 'sandstorm', courseSeed: 37,
+      prize: [1500, 750, 350], consolation: 80,
+      profile: ['sand', 'grass', 'sand', 'up', 'sand', 'down', 'grass', 'sand', 'mud'],
+      desc: '风沙漫天的驿道，沙地一段接一段，还有两处坡。'
+    },
+    {
+      id: 'r4', name: '云岭盘山赛', dist: 1700, tier: 3, aiBase: 57, weather: 'sunny', courseSeed: 53,
+      prize: [2400, 1200, 600], consolation: 120,
+      profile: ['up', 'grass', 'up', 'down', 'grass', 'water', 'up', 'down', 'grass', 'mud'],
+      desc: '盘山路，三上两下。坡上硬冲会把耐力耗光。'
+    },
+    {
+      id: 'r5', name: '京畿御马大比', dist: 2000, tier: 4, aiBase: 61, weather: 'rain', courseSeed: 71,
+      prize: [5000, 2500, 1200], consolation: 200,
+      profile: ['grass', 'sand', 'up', 'grass', 'mud', 'down', 'water', 'grass', 'up', 'sand', 'down', 'grass', 'mud'],
+      desc: '终极之战。两千米的雨战，什么路都得走一遍。'
+    }
+  ];
+
+  // ---------- 训练 / 休整 / 商铺 ----------
+  const TRAIN = [
+    { id: 't_speed',   stat: 'speed',   name: '速度训练', desc: '速度 +6',   cost: 200, fatigue: 14 },
+    { id: 't_stamina', stat: 'stamina', name: '耐力训练', desc: '耐力 +6',   cost: 200, fatigue: 14 },
+    { id: 't_accel',   stat: 'accel',   name: '爆发训练', desc: '爆发 +6',   cost: 200, fatigue: 14 },
+    { id: 't_adapt',   stat: 'adapt',   name: '适应训练', desc: '适应 +6',   cost: 200, fatigue: 14 },
+    { id: 'rest',      stat: null,      name: '休整',     desc: '疲劳 −40', cost: 0,   fatigue: -40 }
+  ];
+
+  const SHOP = [
+    { id: 'shoe_light', name: '轻蹄铁', desc: '永久：速度 +3', cost: 700, once: true },
+    { id: 'shoe_soft',  name: '软蹄铁', desc: '永久：适应 +6', cost: 600, once: true },
+    { id: 'whip',       name: '软鞭',   desc: '永久：每场多挥一鞭', cost: 900, once: true },
+    { id: 'tonic',      name: '参汤',   desc: '下一场耐力上限 +15%', cost: 400, once: false }
+  ];
+
+  const CAREER = {
+    startMoney: 600,
+    slotsPerGap: 3,
+    trainGain: 6,
+    fatiguePerRace: 18,
+    fatiguePerKm: 6,
+    fatiguePenalty: 0.15, // 每点疲劳削弱 0.15 属性
+    statMax: 100
+  };
+
+  root.BOLE_DATA = {
+    TERRAIN, PACE, STAT_KEYS, STAT_NAMES, STAT_DESC, WEATHER, QUIRKS, HORSES,
+    RIVAL_NAMES, RIVAL_COATS, SILKS, RACES, TRAIN, SHOP, CAREER
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/*
+ * 伯乐赛马 · 比赛模拟内核（纯逻辑，不依赖 DOM，可在 node 中做平衡测试）
+ *
+ * 核心规则：
+ *  - 赛道由若干地形段组成，不同地形对速度与耐力消耗影响不同；
+ *  - 三档配速（蓄力 / 巡航 / 冲刺）决定速度与耐力消耗；
+ *  - 跟跑（跟在同排对手身后）省力；被同排对手挡住则无法超越；
+ *  - 挥鞭：短时加速，消耗耐力，次数有限；
+ *  - 耐力耗尽会失速，必须缓过来才能再冲。
+ */
+(function (root) {
+  'use strict';
+  const DATA = root.BOLE_DATA;
+  const TERRAIN = DATA.TERRAIN;
+  const PACE = DATA.PACE;
+  const LANES = 6;
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- 赛道 ----------
+  function buildCourse(dist, profile, seed) {
+    const rnd = mulberry32(seed || 1);
+    const n = profile.length;
+    const w = [];
+    for (let i = 0; i < n; i++) w.push(0.8 + rnd() * 0.5);
+    const lead = Math.min(80, dist * 0.08);
+    const tail = Math.min(180, dist * 0.12);
+    const body = dist - lead - tail;
+    const sum = w.reduce((a, b) => a + b, 0);
+    const segs = [{ type: 'grass', start: 0, end: lead }];
+    let x = lead;
+    for (let i = 0; i < n; i++) {
+      const len = body * w[i] / sum;
+      const end = (i === n - 1) ? dist - tail : x + len;
+      segs.push({ type: profile[i], start: x, end: end });
+      x = end;
+    }
+    segs.push({ type: 'grass', start: dist - tail, end: dist + 600 }); // 冲线后的缓冲段
+    // 高度
+    let e = 0;
+    for (const s of segs) {
+      const len = s.end - s.start;
+      if (s.type === 'up') { s.e0 = e; e += len * 0.06; s.e1 = e; }
+      else if (s.type === 'down') { s.e0 = e; e -= len * 0.045; s.e1 = e; }
+      else { s.e0 = e; s.e1 = e; }
+    }
+    let lo = 0, hi = 0;
+    for (const s of segs) { lo = Math.min(lo, s.e0, s.e1); hi = Math.max(hi, s.e0, s.e1); }
+    const span = hi - lo;
+    if (span > 14) {
+      const k = 14 / span;
+      for (const s of segs) { s.e0 *= k; s.e1 *= k; }
+    }
+    return segs;
+  }
+
+  function segIndexAt(segs, x) {
+    let i = 0;
+    const n = segs.length;
+    while (i < n - 1 && x >= segs[i].end) i++;
+    return i;
+  }
+
+  function elevationAt(segs, x) {
+    if (x <= 0) return segs[0].e0;
+    const i = segIndexAt(segs, x);
+    const s = segs[i];
+    const k = clamp((x - s.start) / (s.end - s.start), 0, 1);
+    return s.e0 + (s.e1 - s.e0) * k;
+  }
+
+  // ---------- 对手 ----------
+  function makeAI(tier, rnd, style) {
+    const styles = ['front', 'stalker', 'closer'];
+    const base = 46 + tier * 6;
+    const st = style || styles[Math.floor(rnd() * 3)];
+    const kick = st === 'closer' ? 320 : st === 'stalker' ? 260 : 220;
+    const skill = clamp(0.35 + tier * 0.14 + (rnd() * 0.1 - 0.05), 0, 1); // 0.35 ~ 1
+    return {
+      style: st,
+      skill: skill,
+      kickDist: kick + rnd() * 110,
+      whipDist: 130 + rnd() * 90,
+      slack: 3 + (1 - skill) * 22 + rnd() * 5,          // 富余多少才肯提前冲
+      reserve: 1.04 + (1 - skill) * 0.18 + rnd() * 0.05, // 估算保守程度
+      early: rnd() < (0.25 - tier * 0.04) ? 1.4 + rnd() * 0.6 : 0, // 判断失误：冲得太早
+      saveAt: 0.06 + rnd() * 0.05
+    };
+  }
+
+  // role: 'ace' 头号劲敌（属性更集中），其余对手略弱、起伏更大
+  function makeAIStats(tier, rnd, baseOverride, role) {
+    const base = baseOverride != null ? baseOverride : 46 + tier * 6;
+    if (role === 'ace') {
+      const j = () => Math.round(base + 1 + (rnd() * 4 - 2));
+      return { speed: j(), stamina: j(), accel: j(), adapt: j() };
+    }
+    const j = () => Math.round(base - 2 + (rnd() * 8 - 4));
+    return { speed: j(), stamina: j(), accel: j(), adapt: j() };
+  }
+
+  // ---------- 创建比赛 ----------
+  function createRace(opts) {
+    const rnd = mulberry32((opts.seed || 1) * 7919 + 13);
+    const segs = opts.segs || buildCourse(opts.dist, opts.profile, opts.courseSeed || 1);
+    const weatherKey = opts.weather || 'sunny';
+    const R = {
+      t: 0,
+      started: false,
+      dist: opts.dist,
+      segs: segs,
+      weatherKey: weatherKey,
+      weather: DATA.WEATHER[weatherKey],
+      horses: [],
+      order: [],
+      events: [],
+      finishCount: 0,
+      over: false,
+      rnd: rnd
+    };
+    opts.horses.forEach((src, i) => {
+      const stats = Object.assign({}, src.stats);
+      const form = src.form || 0; // 当日状态：-2 ~ +2
+      const h = {
+        id: src.id,
+        name: src.name,
+        isPlayer: !!src.isPlayer,
+        stats: stats,
+        quirk: src.quirk || null,
+        form: form,
+        colors: src.colors || {},
+        number: src.number != null ? src.number : i + 1,
+        baseSpeed: (16 + stats.speed * 0.05) * (1 + form * 0.012),
+        maxStamina: (70 + stats.stamina * 0.6) *
+          (1 + form * 0.03) *
+          (src.quirk === 'iron_lung' ? 1.18 : 1) *
+          (src.tonic ? 1.15 : 1),
+        whipsLeft: 4 + (src.extraWhip || 0),
+        whipsMax: 4 + (src.extraWhip || 0),
+        lane: src.lane != null ? src.lane : i % LANES,
+        lanePos: 0,
+        pos: 0,
+        v: 0,
+        pace: 1,
+        whipTime: 0,
+        whipBoost: 0,
+        whipAnim: 0,
+        stamina: 0,
+        exhausted: false,
+        gateDelay: src.gateDelay != null ? src.gateDelay : 0.06 + rnd() * 0.24,
+        startV: src.startV != null ? src.startV : 2.5,
+        released: false,
+        finished: false,
+        finishTime: 0,
+        place: 0,
+        rank: i + 1,
+        draft: 0,
+        blockedBy: null,
+        terrain: 'grass',
+        stride: rnd() * 6,
+        ai: src.ai || null,
+        aiTimer: rnd() * 0.2
+      };
+      h.stamina = h.maxStamina;
+      h.lanePos = h.lane;
+      R.horses.push(h);
+    });
+    rankAll(R);
+    return R;
+  }
+
+  // ---------- 玩家操作 ----------
+  function setPace(R, h, p) {
+    if (h.finished) return false;
+    if (h.exhausted) { h.pace = 0; return false; }
+    h.pace = clamp(p, 0, 2);
+    return true;
+  }
+
+  function changeLane(R, h, d) {
+    const nl = clamp(h.lane + d, 0, LANES - 1);
+    if (nl === h.lane) return false;
+    h.lane = nl;
+    return true;
+  }
+
+  function whip(R, h) {
+    if (h.finished || h.exhausted || h.whipsLeft <= 0 || h.whipTime > 0.35) return false;
+    if (!R.started || R.t < h.gateDelay) return false;
+    const stubborn = h.quirk === 'stubborn';
+    h.whipsLeft--;
+    h.whipTime = 2.4;
+    h.whipBoost = (0.06 + h.stats.accel * 0.0005) * (stubborn ? 1.6 : 1);
+    h.whipAnim = 0.45;
+    h.v += 0.8;
+    h.stamina -= 5 * (stubborn ? 1.4 : 1);
+    R.events.push({ type: 'whip', id: h.id });
+    return true;
+  }
+
+  // ---------- 地形效果 ----------
+  function terrainEffect(R, h, type) {
+    const T = TERRAIN[type];
+    const adapt = clamp(h.stats.adapt, 0, 100);
+    const keep = 1 - adapt / 100 * 0.55; // 适应越高，惩罚保留越少
+    let speed = 1 - (1 - T.speed) * keep;
+    let drain = 1 + (T.drain - 1) * keep;
+    const W = R.weather;
+    if (W.extra && W.extra[type] && W.extra[type].speed) speed += W.extra[type].speed * keep;
+    if (W.drain && W.drain !== 1 && h.quirk !== 'storm') drain *= W.drain;
+    switch (h.quirk) {
+      case 'storm':
+        if (R.weatherKey === 'rain') speed += 0.03;
+        break;
+      case 'sand_born':
+        if (type === 'sand') { speed = Math.max(speed, 1.0); drain = Math.min(drain, 1.0); }
+        else if (type === 'mud') { speed = 1 - (1 - speed) * 0.5; drain = 1 + (drain - 1) * 0.5; }
+        break;
+      case 'mud_king':
+        if (type === 'mud') { speed = Math.max(speed, 0.98); drain = Math.min(drain, 1.05); }
+        break;
+      case 'water_baby':
+        if (type === 'water') { speed = 1 - (1 - speed) * 0.3; drain = 1 + (drain - 1) * 0.3; }
+        break;
+    }
+    return { speed: speed, drain: drain };
+  }
+
+  // ---------- AI ----------
+  function laneClear(R, h, lane) {
+    for (const o of R.horses) {
+      if (o === h) continue;
+      if (Math.abs(o.lanePos - lane) < 0.6 && Math.abs(o.pos - h.pos) < 2.8) return false;
+    }
+    return true;
+  }
+
+  function aiLane(R, h) {
+    const opts = [];
+    for (const d of [-1, 1]) {
+      const nl = h.lane + d;
+      if (nl < 0 || nl >= LANES) continue;
+      if (laneClear(R, h, nl)) opts.push(nl);
+    }
+    if (opts.length) h.lane = opts[Math.floor(R.rnd() * opts.length)];
+  }
+
+  // 估算：按某档配速跑完剩余赛程大约需要多少耐力（逐段累加）
+  function estimateNeed(R, h, paceIdx) {
+    const D = R.dist;
+    const pace = PACE[paceIdx];
+    const segs = R.segs;
+    let x = h.pos, need = 0;
+    let i = segIndexAt(segs, x);
+    for (; i < segs.length && x < D; i++) {
+      const s = segs[i];
+      const end = Math.min(s.end, D);
+      const len = end - x;
+      if (len > 0) {
+        const te = terrainEffect(R, h, s.type);
+        const v = h.baseSpeed * pace.speed * te.speed;
+        need += (len / v) * pace.drain * te.drain;
+      }
+      x = end;
+    }
+    return need;
+  }
+
+  function aiThink(R, h) {
+    const ai = h.ai;
+    const remain = R.dist - h.pos;
+    const needC = estimateNeed(R, h, 1) * ai.reserve;
+    const needS = estimateNeed(R, h, 2) * ai.reserve;
+    let p;
+    if (h.stamina > needS && remain <= ai.kickDist) p = 2;
+    else if (ai.early && remain <= ai.kickDist * ai.early) p = 2;
+    else if (h.stamina > needC + ai.slack) p = 2;   // 有富余，提前发力
+    else if (h.stamina >= needC) p = 1;             // 刚好够，巡航
+    else p = 0;                                     // 不够用，先省着
+    if (h.exhausted) p = 0;
+    h.pace = p;
+    if (!h.exhausted && h.whipsLeft > 0 && h.whipTime <= 0.4 && h.stamina - 5 > needC) {
+      if (remain < ai.whipDist || (h.stamina - 5 > needC + 14 && remain < 520)) whip(R, h);
+    }
+    if (h.blockedBy) aiLane(R, h);
+  }
+
+  // ---------- 单匹马更新 ----------
+  function updateHorse(R, h, dt) {
+    if (h.finished) {
+      h.v = Math.max(0, h.v - 5 * dt);
+      h.pos += h.v * dt;
+      h.lanePos += clamp(h.lane - h.lanePos, -2.6 * dt, 2.6 * dt);
+      h.whipTime = Math.max(0, h.whipTime - dt);
+      return;
+    }
+    if (!R.started || R.t < h.gateDelay) return;
+    if (!h.released) { h.released = true; h.v = h.startV; }
+
+    if (h.ai) {
+      h.aiTimer -= dt;
+      if (h.aiTimer <= 0) { h.aiTimer = 0.2; aiThink(R, h); }
+    }
+    h.lanePos += clamp(h.lane - h.lanePos, -2.6 * dt, 2.6 * dt);
+
+    const seg = R.segs[segIndexAt(R.segs, h.pos)];
+    h.terrain = seg.type;
+    const te = terrainEffect(R, h, seg.type);
+
+    let speedMul = 1;
+    const frac = h.pos / R.dist;
+    switch (h.quirk) {
+      case 'impatient': speedMul *= frac < 0.15 ? 1.05 : 0.98; break;
+      case 'slow_burn': speedMul *= frac < 0.5 ? 0.98 : 1.04; break;
+      case 'showoff': speedMul *= h.rank === 1 ? 1.03 : 0.97; break;
+    }
+
+    const pace = PACE[h.pace];
+    const ds = Math.min(1.2, h.draft);
+    let target = h.baseSpeed * pace.speed * te.speed * speedMul * (1 + h.whipBoost) * (1 + 0.012 * ds);
+    if (h.exhausted) target *= 0.86;
+
+    const acc = 2.2 + h.stats.accel * 0.035;
+    if (h.v < target) h.v = Math.min(target, h.v + acc * dt);
+    else h.v = Math.max(target, h.v - 6 * dt);
+
+    if (h.blockedBy && !h.blockedBy.finished) {
+      const cap = h.blockedBy.v - 0.3;
+      if (h.v > cap) h.v = Math.max(0, cap);
+    }
+
+    // 耐力
+    let d = pace.drain;
+    if (d > 0) d *= te.drain * (1 - 0.28 * ds);
+    if (h.exhausted) d -= 1.2; // 失速时恢复更快
+    h.stamina -= d * dt;
+    if (h.stamina <= 0) {
+      h.stamina = 0;
+      if (!h.exhausted) {
+        h.exhausted = true;
+        h.pace = 0;
+        R.events.push({ type: 'exhaust', id: h.id });
+      }
+    }
+    if (h.exhausted && h.stamina > 14) h.exhausted = false;
+
+    if (h.whipTime > 0) {
+      h.whipTime -= dt;
+      if (h.whipTime <= 0) { h.whipTime = 0; h.whipBoost = 0; }
+    }
+    if (h.whipAnim > 0) h.whipAnim = Math.max(0, h.whipAnim - dt);
+
+    h.pos += h.v * dt;
+    h.stride += h.v * dt;
+    if (h.pos >= R.dist) {
+      const over = h.pos - R.dist;
+      h.finished = true;
+      h.finishTime = R.t - over / Math.max(h.v, 0.1);
+      h.place = ++R.finishCount;
+      R.events.push({ type: 'finish', id: h.id, place: h.place, time: h.finishTime });
+    }
+  }
+
+  function rankAll(R) {
+    const arr = R.order;
+    arr.length = 0;
+    for (const h of R.horses) arr.push(h);
+    arr.sort((a, b) => {
+      if (a.finished && b.finished) return a.place - b.place;
+      if (a.finished) return -1;
+      if (b.finished) return 1;
+      return b.pos - a.pos;
+    });
+    for (let i = 0; i < arr.length; i++) arr[i].rank = i + 1;
+  }
+
+  // ---------- 主步进 ----------
+  function step(R, dt) {
+    if (R.started) R.t += dt;
+    const H = R.horses;
+    for (let i = 0; i < H.length; i++) {
+      const h = H[i];
+      if (h.finished) { h.draft = 0; h.blockedBy = null; continue; }
+      let ds = 0, blk = null;
+      for (let j = 0; j < H.length; j++) {
+        if (i === j) continue;
+        const o = H[j];
+        const gap = o.pos - h.pos;
+        if (gap <= 0) continue;
+        const dl = Math.abs(o.lanePos - h.lanePos);
+        if (gap > 0.6 && gap < 8 && dl < 0.6) {
+          const s = 1 - gap / 8;
+          if (s > ds) ds = s;
+        }
+        if (gap < 2.0 && dl < 0.45) {
+          if (!blk || gap < blk.pos - h.pos) blk = o;
+        }
+      }
+      h.draft = ds * (h.quirk === 'follower' ? 2 : 1);
+      h.blockedBy = blk;
+    }
+    for (let i = 0; i < H.length; i++) updateHorse(R, H[i], dt);
+    rankAll(R);
+    if (!R.over && R.finishCount >= H.length) R.over = true;
+  }
+
+  // 未完赛者按当前名次补齐
+  function finalize(R) {
+    rankAll(R);
+    let place = R.finishCount;
+    for (const h of R.order) {
+      if (!h.finished) { place++; h.place = place; h.finishTime = R.t + (R.dist - h.pos) / Math.max(h.v, 5); }
+    }
+    R.over = true;
+  }
+
+  function formatTime(t) {
+    if (!(t > 0)) return '--';
+    const m = Math.floor(t / 60);
+    const s = t - m * 60;
+    return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2);
+  }
+
+  root.BOLE_SIM = {
+    LANES, clamp, mulberry32, buildCourse, segIndexAt, elevationAt,
+    makeAI, makeAIStats, createRace, setPace, changeLane, whip,
+    terrainEffect, estimateNeed, step, finalize, rankAll, formatTime
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/*
+ * 伯乐赛马 · 音效（WebAudio 即时合成，无任何外部音频文件）
+ */
+(function (root) {
+  'use strict';
+  let ac = null;
+  let master = null;
+  let muted = false;
+  let noiseBuf = null;
+
+  function ensure() {
+    if (ac) return true;
+    const AC = root.AudioContext || root.webkitAudioContext;
+    if (!AC) return false;
+    try {
+      ac = new AC();
+      master = ac.createGain();
+      master.gain.value = muted ? 0 : 0.5;
+      master.connect(ac.destination);
+      const len = ac.sampleRate * 1.0;
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      return true;
+    } catch (e) {
+      ac = null;
+      return false;
+    }
+  }
+
+  function resume() {
+    if (!ensure()) return;
+    if (ac.state === 'suspended') ac.resume();
+  }
+
+  function setMuted(m) {
+    muted = !!m;
+    if (master) master.gain.value = muted ? 0 : 0.5;
+  }
+
+  function isMuted() { return muted; }
+
+  function tone(freq, dur, type, vol, slideTo) {
+    if (muted || !ensure()) return;
+    const t = ac.currentTime;
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  function noise(dur, vol, filterType, freq, q) {
+    if (muted || !ensure()) return;
+    const t = ac.currentTime;
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuf;
+    src.loop = true;
+    const f = ac.createBiquadFilter();
+    f.type = filterType || 'lowpass';
+    f.frequency.value = freq || 800;
+    f.Q.value = q || 0.7;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+  }
+
+  const A = {
+    resume: resume,
+    setMuted: setMuted,
+    isMuted: isMuted,
+    click: function () { tone(660, 0.07, 'triangle', 0.12); },
+    coin: function () { tone(988, 0.08, 'square', 0.08); setTimeout(function () { tone(1319, 0.14, 'square', 0.08); }, 70); },
+    deny: function () { tone(200, 0.16, 'sawtooth', 0.1, 140); },
+    count: function () { tone(520, 0.14, 'sine', 0.22); },
+    go: function () { tone(1040, 0.5, 'sine', 0.26); noise(0.25, 0.12, 'highpass', 3000); },
+    hoof: function () { noise(0.06, 0.16, 'lowpass', 260, 1.2); },
+    whip: function () { noise(0.09, 0.28, 'highpass', 2400, 0.8); },
+    exhaust: function () { tone(300, 0.4, 'sawtooth', 0.12, 110); },
+    blocked: function () { tone(180, 0.1, 'square', 0.08); },
+    fanfare: function (win) {
+      const seq = win ? [523, 659, 784, 1047] : [523, 494, 440];
+      seq.forEach(function (f, i) {
+        setTimeout(function () { tone(f, win ? 0.28 : 0.32, 'triangle', 0.2); }, i * (win ? 130 : 190));
+      });
+    },
+    cheer: function () {
+      noise(1.6, 0.16, 'bandpass', 1400, 0.6);
+      setTimeout(function () { noise(1.2, 0.1, 'bandpass', 2200, 0.8); }, 250);
+    }
+  };
+
+  root.BOLE_AUDIO = A;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/*
+ * 伯乐赛马 · 渲染（Canvas 2D，全部图形由代码即时绘制，无任何外部图片素材）
+ */
+(function (root) {
+  'use strict';
+  const D = root.BOLE_DATA;
+  const S = root.BOLE_SIM;
+  const TERRAIN = D.TERRAIN;
+
+  const W = 1280, H = 720;
+  const VIEW_M = 52;            // 横向可见米数
+  const TRACK_TOP = 316;
+  const LANE_H = 33;
+  const LANES = S.LANES;
+  const TRACK_BOTTOM = TRACK_TOP + LANE_H * LANES;
+  const ELEV_PX = 9;            // 每米高度对应的像素
+
+  let canvas, ctx;
+
+  function init(cv) {
+    canvas = cv;
+    ctx = cv.getContext('2d');
+    resize();
+  }
+
+  function resize() {
+    const dpr = Math.min(root.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function hash(n) {
+    const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  }
+
+  function elevY(R, x) { return -S.elevationAt(R.segs, x) * ELEV_PX; }
+  function laneGroundY(l) { return TRACK_TOP + (l + 0.84) * LANE_H; }
+
+  // ---------- 背景 ----------
+  const SKY = {
+    sunny:     { top: '#6db9ea', bot: '#dff3f8', sun: '#fff3b0', mtn: '#8fb0c9', mtn2: '#a9c6d6', hill: '#7fae6a', ground: '#6aa24e', tint: null },
+    rain:      { top: '#66727d', bot: '#b3bec4', sun: null, mtn: '#7d8c96', mtn2: '#93a1a9', hill: '#5f8257', ground: '#557c48', tint: 'rgba(40,60,80,0.10)' },
+    sandstorm: { top: '#d2a65e', bot: '#f0dba6', sun: '#ffe9a8', mtn: '#c2a06a', mtn2: '#d3b680', hill: '#a89a5c', ground: '#9a8f55', tint: 'rgba(214,170,90,0.16)' }
+  };
+
+  function drawSky(view) {
+    const k = SKY[view.weatherKey] || SKY.sunny;
+    const g = ctx.createLinearGradient(0, 0, 0, 300);
+    g.addColorStop(0, k.top);
+    g.addColorStop(1, k.bot);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, 300);
+    if (k.sun) {
+      ctx.fillStyle = k.sun;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.arc(1010, 92, 38, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.25;
+      ctx.beginPath(); ctx.arc(1010, 92, 62, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // 云
+    const cloudCol = view.weatherKey === 'rain' ? 'rgba(90,100,110,0.55)' : view.weatherKey === 'sandstorm' ? 'rgba(240,220,170,0.5)' : 'rgba(255,255,255,0.85)';
+    ctx.fillStyle = cloudCol;
+    for (let i = 0; i < 7; i++) {
+      const bx = ((i * 233 + view.time * (6 + i % 3 * 2) - view.camX * 0.02) % (W + 400) + (W + 400)) % (W + 400) - 200;
+      const by = 50 + (i * 37) % 120;
+      const s = 0.8 + (i % 3) * 0.35;
+      ctx.beginPath();
+      ctx.ellipse(bx, by, 46 * s, 15 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(bx + 30 * s, by - 8 * s, 32 * s, 14 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(bx - 32 * s, by + 3 * s, 28 * s, 11 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawMountains(view) {
+    const k = SKY[view.weatherKey] || SKY.sunny;
+    // 远山
+    ctx.fillStyle = k.mtn;
+    ctx.beginPath();
+    ctx.moveTo(0, 300);
+    for (let x = 0; x <= W; x += 8) {
+      const wx = x + view.camX * 0.9;
+      const y = 205 - Math.abs(Math.sin(wx * 0.0031)) * 70 - Math.abs(Math.sin(wx * 0.0073 + 1.3)) * 34 - Math.sin(wx * 0.017) * 8;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, 300);
+    ctx.closePath();
+    ctx.fill();
+    // 近山
+    ctx.fillStyle = k.mtn2;
+    ctx.beginPath();
+    ctx.moveTo(0, 300);
+    for (let x = 0; x <= W; x += 8) {
+      const wx = x + view.camX * 2.2;
+      const y = 248 - Math.abs(Math.sin(wx * 0.0042 + 2.1)) * 44 - Math.sin(wx * 0.013) * 8;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, 300);
+    ctx.closePath();
+    ctx.fill();
+    // 丘陵
+    ctx.fillStyle = k.hill;
+    ctx.beginPath();
+    ctx.moveTo(0, 300);
+    for (let x = 0; x <= W; x += 8) {
+      const wx = x + view.camX * 5;
+      const y = 276 - Math.sin(wx * 0.006) * 14 - Math.sin(wx * 0.015 + 1) * 6;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, 300);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawTrees(view) {
+    const k = SKY[view.weatherKey] || SKY.sunny;
+    const par = 11; // 像素/米 的视差系数
+    const off = view.camX * par;
+    const first = Math.floor(off / 46) - 1;
+    for (let i = first; i < first + Math.ceil(W / 46) + 3; i++) {
+      if (hash(i * 3.1) < 0.32) continue;
+      const x = i * 46 - off + hash(i) * 20;
+      const s = 0.7 + hash(i * 7.7) * 0.7;
+      const y = 292 + hash(i * 1.7) * 6;
+      ctx.fillStyle = '#5a4030';
+      ctx.fillRect(x - 2 * s, y - 12 * s, 4 * s, 14 * s);
+      ctx.fillStyle = view.weatherKey === 'sandstorm' ? '#8d8a4a' : view.weatherKey === 'rain' ? '#3f6a45' : '#3f8a45';
+      ctx.beginPath();
+      ctx.ellipse(x, y - 24 * s, 15 * s, 18 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(x - 9 * s, y - 15 * s, 11 * s, 12 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 9 * s, y - 15 * s, 11 * s, 12 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // 地面
+    const g = ctx.createLinearGradient(0, 296, 0, H);
+    g.addColorStop(0, k.ground);
+    g.addColorStop(1, '#3f6f36');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 296, W, H - 296);
+  }
+
+  // 终点附近的观众与彩旗（世界坐标，贴着后栏）
+  function drawCrowd(R, camX, ppm) {
+    const x0 = R.dist - 60, x1 = R.dist + 60;
+    const a = (x0 - camX) * ppm, b = (x1 - camX) * ppm;
+    if (b < -50 || a > W + 50) return;
+    for (let i = Math.floor(x0); i < x1; i += 1.2) {
+      const hx = hash(i * 2.3);
+      const x = (i - camX) * ppm;
+      const y = TRACK_TOP - 12 + elevY(R, i);
+      const bob = Math.sin(view_time * 6 + i) * 2;
+      const cols = ['#c9483a', '#2f6fb5', '#3c8f6b', '#e2b23a', '#7a4fa3', '#f2f2f2'];
+      ctx.fillStyle = cols[Math.floor(hx * cols.length)];
+      ctx.fillRect(x - 3, y - 12 + bob, 6, 10);
+      ctx.fillStyle = '#f0c8a0';
+      ctx.beginPath(); ctx.arc(x, y - 15 + bob, 3.2, 0, Math.PI * 2); ctx.fill();
+    }
+    // 彩旗
+    for (let i = Math.floor(x0); i < x1; i += 8) {
+      const x = (i - camX) * ppm;
+      const y = TRACK_TOP - 14 + elevY(R, i);
+      ctx.strokeStyle = '#6b4a2f';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 44); ctx.stroke();
+      ctx.fillStyle = ['#c9483a', '#e2b23a', '#2f6fb5', '#3c8f6b'][Math.floor(hash(i) * 4)];
+      ctx.beginPath();
+      ctx.moveTo(x, y - 44);
+      ctx.lineTo(x + 18, y - 38 + Math.sin(view_time * 5 + i) * 2);
+      ctx.lineTo(x, y - 31);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  let view_time = 0;
+
+  // ---------- 赛道 ----------
+  function drawTrack(R, camX, ppm, view) {
+    const x0 = camX - 2, x1 = camX + VIEW_M + 2;
+    const segs = R.segs;
+    // 赛道外缘草地
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.beginPath();
+    ctx.moveTo(-10, TRACK_TOP - 16 + elevY(R, x0));
+    for (let x = x0; x <= x1 + 4; x += 4) ctx.lineTo((x - camX) * ppm, TRACK_TOP - 16 + elevY(R, x));
+    for (let x = x1 + 4; x >= x0; x -= 4) ctx.lineTo((x - camX) * ppm, TRACK_BOTTOM + 14 + elevY(R, x));
+    ctx.lineTo(-10, TRACK_BOTTOM + 14 + elevY(R, x0));
+    ctx.closePath();
+    ctx.fill();
+
+    for (let li = 0; li < LANES; li++) {
+      const yb = TRACK_TOP + (li + 1) * LANE_H;
+      for (let si = 0; si < segs.length; si++) {
+        const s = segs[si];
+        if (s.end < x0 || s.start > x1) continue;
+        const a = Math.max(s.start, x0), b = Math.min(s.end, x1);
+        const T = TERRAIN[s.type];
+        const px0 = (a - camX) * ppm, px1 = (b - camX) * ppm;
+        const o0 = elevY(R, a), o1 = elevY(R, b);
+        ctx.fillStyle = (li % 2) ? T.color : T.color2;
+        ctx.beginPath();
+        ctx.moveTo(px0 - 0.5, yb - LANE_H + o0 - 0.5);
+        ctx.lineTo(px1 + 0.5, yb - LANE_H + o1 - 0.5);
+        ctx.lineTo(px1 + 0.5, yb + o1 + 0.5);
+        ctx.lineTo(px0 - 0.5, yb + o0 + 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // 纹理
+    const cell = 1.4;
+    const c0 = Math.floor(x0 / cell), c1 = Math.ceil(x1 / cell);
+    for (let c = c0; c < c1; c++) {
+      const wx = c * cell + hash(c) * cell;
+      const type = segs[S.segIndexAt(segs, wx)].type;
+      const px = (wx - camX) * ppm;
+      for (let li = 0; li < LANES; li++) {
+        const h1 = hash(c * 7.13 + li * 131.7);
+        if (h1 > 0.62) continue;
+        const y = TRACK_TOP + li * LANE_H + 5 + hash(c * 3.7 + li * 17.3) * (LANE_H - 10) + elevY(R, wx);
+        if (type === 'grass' || type === 'up' || type === 'down') {
+          ctx.strokeStyle = 'rgba(40,90,30,0.35)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(px, y); ctx.lineTo(px - 2, y - 5);
+          ctx.moveTo(px + 2, y); ctx.lineTo(px + 3, y - 6);
+          ctx.stroke();
+          if (h1 < 0.06 && view.weatherKey === 'sunny') {
+            ctx.fillStyle = h1 < 0.03 ? '#fff7d6' : '#f6c9d8';
+            ctx.fillRect(px + 5, y - 3, 2.2, 2.2);
+          }
+        } else if (type === 'sand') {
+          ctx.fillStyle = 'rgba(150,110,50,0.35)';
+          ctx.fillRect(px, y, 3, 1.5);
+          ctx.fillStyle = 'rgba(255,245,210,0.5)';
+          ctx.fillRect(px + 4, y + 3, 2, 1.2);
+        } else if (type === 'mud') {
+          ctx.fillStyle = 'rgba(60,40,24,0.4)';
+          ctx.beginPath(); ctx.ellipse(px, y, 5 + h1 * 6, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+          if (h1 < 0.2) {
+            ctx.fillStyle = 'rgba(170,190,200,0.35)';
+            ctx.beginPath(); ctx.ellipse(px + 3, y, 4, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (type === 'water') {
+          const wv = Math.sin(view.time * 3 + c * 0.9 + li) * 2;
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(px - 5, y + wv * 0.4);
+          ctx.quadraticCurveTo(px, y - 2 + wv, px + 6, y + wv * 0.4);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 分道线
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([10, 12]);
+    for (let li = 1; li < LANES; li++) {
+      const y = TRACK_TOP + li * LANE_H;
+      ctx.beginPath();
+      for (let x = Math.floor(x0); x <= x1 + 2; x += 2) {
+        const px = (x - camX) * ppm, py = y + elevY(R, x);
+        if (x === Math.floor(x0)) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // 终点线（黑白格）
+    const fx = (R.dist - camX) * ppm;
+    if (fx > -40 && fx < W + 40) {
+      const o = elevY(R, R.dist);
+      const sq = LANE_H / 3;
+      for (let r = 0; r < LANES * 3; r++) {
+        for (let c = 0; c < 2; c++) {
+          ctx.fillStyle = (r + c) % 2 ? '#ffffff' : '#222';
+          ctx.fillRect(fx + c * sq - sq, TRACK_TOP + r * sq + o, sq, sq + 0.5);
+        }
+      }
+    }
+  }
+
+  function drawRails(R, camX, ppm) {
+    const x0 = camX - 2, x1 = camX + VIEW_M + 2;
+    const edges = [
+      { y: TRACK_TOP - 5, front: false },
+      { y: TRACK_BOTTOM + 3, front: true }
+    ];
+    for (const e of edges) {
+      // 立柱
+      ctx.fillStyle = e.front ? '#e9e2d2' : '#d9d2c2';
+      for (let x = Math.floor(x0 / 3) * 3; x <= x1; x += 3) {
+        const px = (x - camX) * ppm;
+        ctx.fillRect(px - 1.5, e.y - 12 + elevY(R, x), 3, 13);
+      }
+      ctx.strokeStyle = e.front ? '#fbf7ee' : '#efe9da';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let x = Math.floor(x0); x <= x1 + 2; x += 2) {
+        const px = (x - camX) * ppm, py = e.y - 11 + elevY(R, x);
+        if (x === Math.floor(x0)) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    // 距离牌
+    const d0 = Math.ceil(camX / 100) * 100;
+    for (let d = d0; d <= camX + VIEW_M; d += 100) {
+      if (d <= 0 || d >= R.dist) continue;
+      const px = (d - camX) * ppm;
+      const o = elevY(R, d);
+      ctx.fillStyle = '#6b4a2f';
+      ctx.fillRect(px - 1.5, TRACK_TOP - 34 + o, 3, 22);
+      ctx.fillStyle = '#f6efdf';
+      ctx.strokeStyle = '#5b4636';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(px - 24, TRACK_TOP - 54 + o, 48, 21);
+      ctx.strokeRect(px - 24, TRACK_TOP - 54 + o, 48, 21);
+      ctx.fillStyle = '#3a2c22';
+      ctx.font = 'bold 12px "Microsoft YaHei",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('剩 ' + Math.round(R.dist - d), px, TRACK_TOP - 43 + o);
+    }
+  }
+
+  function drawGate(R, camX, ppm, view) {
+    const gx = (-1.6 - camX) * ppm;
+    if (gx < -80 || gx > W + 80) return;
+    const o = elevY(R, 0);
+    const open = view.gateOpen;
+    ctx.save();
+    ctx.globalAlpha = 1 - open * 0.85;
+    for (let li = 0; li <= LANES; li++) {
+      const y = TRACK_TOP + li * LANE_H + o;
+      ctx.fillStyle = '#4a3a2c';
+      ctx.fillRect(gx - 3, y - 34, 6, 36);
+    }
+    ctx.strokeStyle = '#b8402e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(gx, TRACK_TOP - 32 + o);
+    ctx.lineTo(gx, TRACK_BOTTOM - 30 + o);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawArch(R, camX, ppm, view) {
+    const fx = (R.dist - camX) * ppm;
+    if (fx < -120 || fx > W + 120) return;
+    const o = elevY(R, R.dist);
+    const top = TRACK_TOP - 96 + o;
+    // 后柱
+    ctx.fillStyle = '#7a2e22';
+    ctx.fillRect(fx - 6, top, 12, 100);
+    // 横幅
+    ctx.fillStyle = '#b8402e';
+    ctx.fillRect(fx - 74, top - 6, 148, 34);
+    ctx.strokeStyle = '#e2b23a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(fx - 74, top - 6, 148, 34);
+    ctx.fillStyle = '#fff3d0';
+    ctx.font = 'bold 17px KaiTi,STKaiti,"楷体",serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(view.raceName || '终点', fx, top + 11);
+  }
+
+  function drawArchFront(R, camX, ppm) {
+    const fx = (R.dist - camX) * ppm;
+    if (fx < -120 || fx > W + 120) return;
+    const o = elevY(R, R.dist);
+    ctx.fillStyle = '#8c3527';
+    ctx.fillRect(fx - 7, TRACK_BOTTOM - 30 + o, 14, 76);
+    ctx.fillStyle = '#e2b23a';
+    ctx.fillRect(fx - 9, TRACK_BOTTOM - 34 + o, 18, 6);
+  }
+
+  // ---------- 马 ----------
+  function drawLeg(c, L, ph, run, color) {
+    const s = Math.sin(ph + L.off);
+    const lift = Math.max(0, Math.sin(ph + L.off + 2.0));
+    let a1, a2;
+    if (L.hind) {
+      a1 = (0.12 + 0.72 * s) * run;
+      a2 = a1 - (0.22 + 0.8 * lift) * run - 0.04;
+    } else {
+      a1 = (-0.04 + 0.78 * s) * run;
+      a2 = a1 - (0.08 + 1.15 * lift) * run;
+    }
+    const up = 18, lo = 17;
+    const x0 = L.hip[0], y0 = L.hip[1];
+    const x1 = x0 + Math.sin(a1) * up, y1 = y0 + Math.cos(a1) * up;
+    const x2 = x1 + Math.sin(a2) * lo, y2 = y1 + Math.cos(a2) * lo;
+    c.strokeStyle = color;
+    c.lineCap = 'round';
+    c.lineWidth = 6.5;
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    c.lineWidth = 4.4;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    c.fillStyle = '#2a211c';
+    c.beginPath(); c.arc(x2 + 0.8, y2, 2.9, 0, Math.PI * 2); c.fill();
+  }
+
+  const LEGS = [
+    { hip: [-21, -34], off: 0.0, hind: true, far: true },
+    { hip: [18, -35], off: 1.7, hind: false, far: true },
+    { hip: [-17, -33], off: 0.85, hind: true, far: false },
+    { hip: [22, -34], off: 2.55, hind: false, far: false }
+  ];
+
+  function drawHorse(c, o) {
+    const ph = o.phase;
+    const run = o.run;
+    const bob = -Math.abs(Math.sin(ph)) * 2.6 * run;
+    c.save();
+    c.fillStyle = 'rgba(0,0,0,0.20)';
+    c.beginPath(); c.ellipse(0, 2, 30, 5, 0, 0, Math.PI * 2); c.fill();
+    c.translate(0, bob);
+
+    for (const L of LEGS) if (L.far) drawLeg(c, L, ph, run, o.coatDark);
+
+    // 尾巴
+    const tw = Math.sin(ph * 0.9) * 4 * run;
+    c.strokeStyle = o.mane;
+    c.lineCap = 'round';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(-33, -49);
+    c.quadraticCurveTo(-44, -52 + tw * 0.5, -49 - 5 * run, -34 + tw);
+    c.stroke();
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(-33, -46);
+    c.quadraticCurveTo(-41, -41, -45 - 5 * run, -28 + tw * 0.7);
+    c.stroke();
+
+    // 躯干
+    c.fillStyle = o.coat;
+    c.beginPath(); c.ellipse(0, -41, 31, 12.5, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(19, -43, 14, 14, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(-20, -42, 16, 15, 0, 0, Math.PI * 2); c.fill();
+    // 颈
+    c.beginPath();
+    c.moveTo(13, -54);
+    c.quadraticCurveTo(30, -64, 40, -81);
+    c.lineTo(49, -75);
+    c.quadraticCurveTo(45, -58, 32, -35);
+    c.closePath();
+    c.fill();
+    // 头
+    c.beginPath();
+    c.moveTo(40, -83);
+    c.quadraticCurveTo(49, -85, 54, -78);
+    c.lineTo(64, -65);
+    c.quadraticCurveTo(65, -59, 59, -59);
+    c.lineTo(48, -66);
+    c.quadraticCurveTo(42, -70, 39, -75);
+    c.closePath();
+    c.fill();
+    // 耳
+    c.beginPath();
+    c.moveTo(41, -83); c.lineTo(43, -92); c.lineTo(47, -83);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#1c1512';
+    c.beginPath(); c.arc(50, -76, 1.5, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(61, -62, 1, 0, Math.PI * 2); c.fill();
+
+    // 鬃毛
+    c.strokeStyle = o.mane;
+    c.lineWidth = 3;
+    for (let i = 0; i < 6; i++) {
+      const k = i / 5;
+      const x = 17 + k * 23, y = -57 - k * 25;
+      const w = Math.sin(ph * 1.3 + i) * 2.5 * run;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.quadraticCurveTo(x - 6, y + 2 + w, x - 10 - 4 * run, y + 6 + w);
+      c.stroke();
+    }
+
+    for (const L of LEGS) if (!L.far) drawLeg(c, L, ph, run, o.coat);
+
+    // 鞍垫
+    c.fillStyle = o.silks2 || '#ffffff';
+    c.beginPath();
+    c.moveTo(-14, -54); c.lineTo(9, -54); c.lineTo(10, -41); c.lineTo(-13, -41);
+    c.closePath();
+    c.fill();
+    c.fillStyle = o.silks || '#c9483a';
+    c.fillRect(-14, -55, 23, 4);
+    if (o.number != null) {
+      c.fillStyle = '#222';
+      c.font = 'bold 9px sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(String(o.number), -2, -46);
+    }
+
+    // 骑手
+    const lean = o.lean || 0;
+    const jx = -5, jy = -55;
+    const tx = jx + 7 + lean * 6, ty = jy - 15 + lean * 3;
+    // 缰绳
+    c.strokeStyle = '#3a2c22';
+    c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(58, -61); c.lineTo(tx + 12, ty + 8); c.stroke();
+    // 腿
+    c.strokeStyle = '#f1e9dc';
+    c.lineWidth = 5;
+    c.beginPath(); c.moveTo(jx + 2, jy + 1); c.lineTo(jx + 12, jy + 7); c.stroke();
+    c.strokeStyle = '#2b211b';
+    c.lineWidth = 4;
+    c.beginPath(); c.moveTo(jx + 12, jy + 7); c.lineTo(jx + 10, jy + 19); c.stroke();
+    // 躯干
+    c.strokeStyle = o.silks || '#c9483a';
+    c.lineWidth = 9;
+    c.beginPath(); c.moveTo(jx, jy - 1); c.lineTo(tx, ty); c.stroke();
+    // 手臂
+    c.lineWidth = 4;
+    c.beginPath(); c.moveTo(tx, ty + 2); c.lineTo(tx + 12, ty + 8); c.stroke();
+    // 鞭
+    const whipK = o.whip || 0;
+    c.strokeStyle = '#2b211b';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(jx - 1, jy - 5);
+    const wx = jx - 14 + whipK * 42, wy = jy - 22 - whipK * 6;
+    c.quadraticCurveTo(jx - 4 + whipK * 16, jy - 20, wx, wy);
+    c.stroke();
+    // 头
+    c.fillStyle = '#f0c8a0';
+    c.beginPath(); c.arc(tx + 3, ty - 7, 5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = o.silks || '#c9483a';
+    c.beginPath(); c.arc(tx + 3, ty - 8.5, 5.2, Math.PI, 0); c.fill();
+    c.fillRect(tx + 3, ty - 9, 9, 2.2);
+
+    if (o.tired) {
+      c.fillStyle = '#bfe6ff';
+      for (let i = 0; i < 3; i++) {
+        const sx = -8 + i * 11, sy = -66 - ((ph * 9 + i * 7) % 14);
+        c.beginPath(); c.arc(sx, sy, 1.7, 0, Math.PI * 2); c.fill();
+      }
+    }
+    c.restore();
+  }
+
+  function drawHorseAt(R, h, camX, ppm, isPlayer) {
+    const px = (h.pos - camX) * ppm;
+    if (px < -120 || px > W + 120) return;
+    const sc = 0.74 + 0.03 * h.lanePos;
+    const py = laneGroundY(h.lanePos) + elevY(R, h.pos);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(sc, sc);
+    const run = clamp01(h.v / 9);
+    const col = h.colors || {};
+    drawHorse(ctx, {
+      coat: col.coat || '#8a5a3a',
+      coatDark: col.coatDark || '#6d4429',
+      mane: col.mane || '#2a1a10',
+      silks: col.silks || '#c9483a',
+      silks2: col.silks2 || '#ffffff',
+      number: h.number,
+      phase: h.stride * 0.62,
+      run: run,
+      lean: h.pace === 2 ? 1 : h.pace === 0 ? 0.1 : 0.5,
+      whip: h.whipAnim > 0 ? Math.sin((1 - h.whipAnim / 0.45) * Math.PI) : 0,
+      tired: h.exhausted
+    });
+    ctx.restore();
+    // 名牌
+    const labelY = py - 92 * sc - 6;
+    ctx.font = (isPlayer ? 'bold 13px' : '12px') + ' "Microsoft YaHei",sans-serif';
+    const tw = ctx.measureText(h.name).width + 12;
+    ctx.fillStyle = isPlayer ? 'rgba(184,64,46,0.92)' : 'rgba(46,38,32,0.72)';
+    const bx = px - tw / 2, by = labelY - 9;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(bx, by, tw, 18, 4) : ctx.rect(bx, by, tw, 18);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(h.name, px, labelY);
+    if (isPlayer) {
+      ctx.fillStyle = 'rgba(184,64,46,0.92)';
+      ctx.beginPath();
+      ctx.moveTo(px - 5, by + 18); ctx.lineTo(px + 5, by + 18); ctx.lineTo(px, by + 24);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+  // 前景草丛（视差更快，增加纵深）
+  function drawForeground(view, camX, ppm) {
+    const par = 1.35;
+    const off = camX * ppm * par;
+    const step = 74;
+    const first = Math.floor(off / step) - 1;
+    for (let i = first; i < first + Math.ceil(W / step) + 3; i++) {
+      const h1 = hash(i * 5.3);
+      const x = i * step - off + hash(i) * 40;
+      const y = 590 + hash(i * 2.1) * 110;
+      if (h1 < 0.45) {
+        const dark = view.weatherKey === 'sandstorm' ? '#8a8446' : '#2f6330';
+        const lite = view.weatherKey === 'sandstorm' ? '#a59c58' : '#3f7f3c';
+        ctx.fillStyle = dark;
+        ctx.beginPath();
+        ctx.ellipse(x, y + 4, 26 + h1 * 30, 14 + h1 * 10, 0, 0, Math.PI * 2);
+        ctx.ellipse(x - 18, y + 8, 18, 10, 0, 0, Math.PI * 2);
+        ctx.ellipse(x + 20, y + 7, 20, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = lite;
+        ctx.beginPath();
+        ctx.ellipse(x - 4, y - 3, 20 + h1 * 18, 9 + h1 * 6, 0, 0, Math.PI * 2);
+        ctx.ellipse(x + 14, y + 1, 13, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (view.weatherKey === 'sunny') {
+          ctx.fillStyle = h1 < 0.2 ? '#fff3c4' : '#f7c6d6';
+          for (let k = 0; k < 4; k++) {
+            ctx.beginPath();
+            ctx.arc(x - 16 + k * 11 + hash(i + k) * 5, y - 2 + hash(i * 3 + k) * 8, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else {
+        ctx.strokeStyle = view.weatherKey === 'sandstorm' ? '#a39a5a' : '#3f7d3b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let k = -2; k <= 2; k++) {
+          ctx.moveTo(x + k * 4, y + 8);
+          ctx.lineTo(x + k * 7, y - 10 - hash(i + k) * 8);
+        }
+        ctx.stroke();
+      }
+    }
+  }
+
+  // ---------- 天气特效 ----------
+  function drawWeather(view) {
+    const k = SKY[view.weatherKey] || SKY.sunny;
+    if (k.tint) { ctx.fillStyle = k.tint; ctx.fillRect(0, 0, W, H); }
+    if (view.weatherKey === 'rain') {
+      ctx.strokeStyle = 'rgba(220,235,245,0.5)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let i = 0; i < 150; i++) {
+        const x = ((hash(i * 1.3) * (W + 200) - view.time * 240 * (0.7 + hash(i) * 0.6) + i * 31) % (W + 200) + (W + 200)) % (W + 200) - 100;
+        const y = ((hash(i * 2.9) * H + view.time * 900 * (0.7 + hash(i * 5.1) * 0.6)) % H);
+        ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 18);
+      }
+      ctx.stroke();
+    } else if (view.weatherKey === 'sandstorm') {
+      for (let i = 0; i < 14; i++) {
+        const x = ((hash(i * 4.1) * (W + 500) - view.time * (160 + hash(i) * 140)) % (W + 500) + (W + 500)) % (W + 500) - 250;
+        const y = 80 + hash(i * 9.3) * 520;
+        ctx.fillStyle = 'rgba(226,190,120,0.20)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, 180 + hash(i) * 120, 34 + hash(i * 2) * 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,240,200,0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < 90; i++) {
+        const x = ((hash(i * 1.7) * (W + 100) - view.time * 620 * (0.6 + hash(i))) % (W + 100) + (W + 100)) % (W + 100) - 50;
+        const y = hash(i * 3.3) * H;
+        ctx.moveTo(x, y); ctx.lineTo(x + 16, y + 2);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // ---------- 主绘制 ----------
+  function draw(R, view) {
+    if (!R) return;
+    view_time = view.time;
+    const ppm = W / VIEW_M;
+    const camX = view.camX;
+    ctx.clearRect(0, 0, W, H);
+    drawSky(view);
+    drawMountains(view);
+    drawTrees(view);
+    drawCrowd(R, camX, ppm);
+    drawTrack(R, camX, ppm, view);
+    drawRails(R, camX, ppm);
+    drawGate(R, camX, ppm, view);
+    drawArch(R, camX, ppm, view);
+    const arr = R.horses.slice().sort((a, b) => a.lanePos - b.lanePos);
+    for (const h of arr) drawHorseAt(R, h, camX, ppm, h.isPlayer);
+    drawArchFront(R, camX, ppm);
+    drawForeground(view, camX, ppm);
+    drawWeather(view);
+
+    // 冲刺速度线
+    if (view.sprint) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 12; i++) {
+        const y = i < 6 ? 20 + hash(i * 6.1) * 150 : 560 + hash(i * 6.1) * 140;
+        const x = ((hash(i * 2.2) * W - view.time * 1800) % W + W) % W;
+        ctx.moveTo(x, y); ctx.lineTo(x + 110, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // 静态预览（选马 / 马房界面用）
+  function drawHorsePreview(cv, colors, phase, run) {
+    const c = cv.getContext('2d');
+    const dpr = Math.min(root.devicePixelRatio || 1, 2);
+    const cw = cv.clientWidth || 200, ch = cv.clientHeight || 120;
+    const tw = Math.round(cw * dpr), th = Math.round(ch * dpr);
+    if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, cw, ch);
+    const sc = Math.min(cw / 130, ch / 110);
+    c.save();
+    c.translate(cw * 0.47, ch * 0.9);
+    c.scale(sc, sc);
+    drawHorse(c, {
+      coat: colors.coat, coatDark: colors.coatDark, mane: colors.mane,
+      silks: colors.silks, silks2: colors.silks2, number: null,
+      phase: phase || 0, run: run == null ? 1 : run, lean: run ? 0.6 : 0.2, whip: 0, tired: false
+    });
+    c.restore();
+  }
+
+  root.BOLE_RENDER = {
+    W, H, VIEW_M, init, resize, draw, drawHorsePreview,
+    courseStripHTML: null
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/*
+ * 伯乐赛马 · 主程序：界面流程、生涯、输入、HUD
+ */
+(function () {
+  'use strict';
+  const D = window.BOLE_DATA;
+  const S = window.BOLE_SIM;
+  const RN = window.BOLE_RENDER;
+  const AU = window.BOLE_AUDIO;
+
+  const $ = (s, e) => (e || document).querySelector(s);
+  const $$ = (s, e) => Array.from((e || document).querySelectorAll(s));
+  const clamp = S.clamp;
+  const rnd = Math.random;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  const SAVE_KEY = 'bole.career.v1';
+  const REC_KEY = 'bole.records.v1';
+  const SET_KEY = 'bole.settings.v1';
+
+  const STYLE_NAME = { front: '领跑', stalker: '居中', closer: '后追' };
+  const FORM_NAME = { '-2': '很差', '-1': '欠佳', '0': '平常', '1': '良好', '2': '极佳' };
+
+  const G = {
+    mode: 'demo',       // demo | career | quick
+    phase: 'idle',      // idle | countdown | running | done
+    R: null,
+    player: null,
+    cfg: null,
+    career: null,
+    candidates: null,
+    quick: { horseId: 'taxue', dist: 1000, weather: 'random', diff: 1 },
+    paused: false,
+    camX: -7,
+    time: 0,
+    acc: 0,
+    cdT: 0,
+    cdShown: -1,
+    goTime: 0,
+    playerGo: false,
+    falseStart: false,
+    finishWait: 0,
+    lastTs: 0,
+    hudT: 0,
+    hoofPh: 0,
+    bannerT: 0,
+    hintT: 0,
+    last300: false,
+    records: {},
+    settings: { muted: false },
+    previews: []
+  };
+
+  // ---------- 存储 ----------
+  function load(key, def) {
+    try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : def; } catch (e) { return def; }
+  }
+  function save(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* 忽略 */ }
+  }
+  function saveCareer() { if (G.career) save(SAVE_KEY, G.career); }
+  function loadCareer() {
+    const c = load(SAVE_KEY, null);
+    if (!c || !c.horse || c.done) return null;
+    return c;
+  }
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  // ---------- 小工具 ----------
+  const overlay = $('#overlay');
+  const hud = $('#hud');
+  const toastEl = document.createElement('div');
+  toastEl.className = 'toast';
+  $('#stage-wrap').appendChild(toastEl);
+  let toastTimer = 0;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+  }
+
+  const banner = $('#banner');
+  let bannerTimer = 0;
+  function showBanner(text, cls, ms) {
+    banner.textContent = text;
+    banner.className = 'show ' + (cls || '');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => { banner.className = ''; }, ms || 1000);
+  }
+
+  function setScreen(html) {
+    overlay.innerHTML = html;
+    G.previews = $$('canvas[data-horse]', overlay).map((cv) => ({
+      cv: cv,
+      colors: JSON.parse(cv.dataset.horse),
+      ph: rnd() * 6
+    }));
+  }
+
+  function stripHTML(segs, dist) {
+    const parts = [];
+    for (const s of segs) {
+      if (s.start >= dist) break;
+      parts.push({ type: s.type, len: Math.min(s.end, dist) - s.start });
+    }
+    let h = '<div class="strip">';
+    for (const p of parts) h += '<span style="width:' + (p.len / dist * 100).toFixed(3) + '%;background:' + D.TERRAIN[p.type].color + '"></span>';
+    h += '</div><div class="strip-labels">';
+    for (const p of parts) {
+      const name = p.len / dist > 0.055 ? D.TERRAIN[p.type].name : '';
+      h += '<span style="width:' + (p.len / dist * 100).toFixed(3) + '%">' + name + '</span>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  function legendHTML() {
+    return '<div class="legend">' + Object.keys(D.TERRAIN).map((k) => {
+      const T = D.TERRAIN[k];
+      return '<span><i style="background:' + T.color + '"></i>' + T.name + '：' + T.tip + '</span>';
+    }).join('') + '</div>';
+  }
+
+  function statLines(stats, ghost) {
+    return D.STAT_KEYS.map((k) => {
+      const v = stats[k];
+      const g = ghost ? ghost[k] : 0;
+      return '<div class="stat-line"><span>' + D.STAT_NAMES[k] + '</span><div class="bar">' +
+        (g ? '<i class="ghost" style="width:' + clamp(g, 0, 100) + '%"></i>' : '') +
+        '<i style="width:' + clamp(v, 0, 100) + '%"></i></div><b>' + v + '</b></div>';
+    }).join('');
+  }
+
+  function colorsOf(h) {
+    return { coat: h.coat, coatDark: h.coatDark, mane: h.mane, silks: h.silks, silks2: h.silks2 };
+  }
+
+  // ---------- 生涯数据 ----------
+  function itemBonus(c, k) {
+    let b = 0;
+    if (k === 'speed' && c.items.shoe_light) b += 3;
+    if (k === 'adapt' && c.items.shoe_soft) b += 6;
+    return b;
+  }
+
+  function effStats(c) {
+    const pen = c.fatigue * D.CAREER.fatiguePenalty;
+    const o = {};
+    for (const k of D.STAT_KEYS) {
+      o[k] = clamp(Math.round(c.horse.stats[k] + c.bonus[k] + itemBonus(c, k) - pen), 10, D.CAREER.statMax);
+    }
+    return o;
+  }
+
+  function baseStats(c) {
+    const o = {};
+    for (const k of D.STAT_KEYS) o[k] = clamp(c.horse.stats[k] + c.bonus[k] + itemBonus(c, k), 10, D.CAREER.statMax);
+    return o;
+  }
+
+  function rollCandidates() {
+    return shuffle(D.HORSES.slice()).slice(0, 3).map((h) => {
+      const j = (v) => clamp(Math.round(v + (rnd() * 8 - 4)), 20, 95);
+      return {
+        id: h.id, name: h.name, desc: h.desc, quirk: h.quirk,
+        stats: { speed: j(h.base.speed), stamina: j(h.base.stamina), accel: j(h.base.accel), adapt: j(h.base.adapt) },
+        colors: colorsOf(h)
+      };
+    });
+  }
+
+  // ---------- 标题 ----------
+  function showTitle() {
+    G.mode = 'demo';
+    G.phase = 'idle';
+    hud.classList.add('hidden');
+    if (!G.R || G.mode !== 'demo' || G.R.over) startDemo();
+    const c = loadCareer();
+    const wins = Object.keys(G.records).length;
+    setScreen(
+      '<div class="screen clear"><div class="panel narrow title-box">' +
+      '<div class="seal">相马 · 驯马 · 赛马</div>' +
+      '<h1 class="title">伯乐赛马</h1>' +
+      '<div class="tagline">五场赛事，一匹良驹</div>' +
+      '<div class="col" style="align-items:center">' +
+      (c ? '<button class="btn primary" data-act="continue">继续生涯（' + esc(c.horse.name) + ' · 第 ' + (c.raceIdx + 1) + ' 场）</button>' : '') +
+      '<button class="btn ' + (c ? '' : 'primary') + '" data-act="new-career">新的生涯</button>' +
+      '<button class="btn" data-act="quick">快速比赛</button>' +
+      '<button class="btn ghost" data-act="help">玩法说明</button>' +
+      '</div>' +
+      '<div class="title-foot">' +
+      (wins ? '已创纪录 ' + wins + ' 项　' : '') +
+      '<a href="#" data-act="toggle-mute" style="color:inherit">' + (G.settings.muted ? '音效：关' : '音效：开') + '</a>' +
+      '</div></div></div>'
+    );
+  }
+
+  function showHelp(back) {
+    setScreen(
+      '<div class="screen"><div class="panel wide">' +
+      '<h2>玩法说明</h2>' +
+      '<div class="help-grid">' +
+      '<div><h4>目标</h4><p>你是伯乐：挑一匹马，训练它，带它打完五场赛事。名次越高，奖金越多。</p></div>' +
+      '<div><h4>操作</h4><p><kbd>↑</kbd><kbd>↓</kbd> 换道　<kbd>←</kbd><kbd>→</kbd> 调整配速　<kbd>空格</kbd> 挥鞭　<kbd>P</kbd> 暂停。触屏用屏幕按钮。</p></div>' +
+      '<div><h4>配速与耐力</h4><p>三档配速：蓄力（慢、但回气）、巡航、冲刺（快、极耗力）。耐力耗尽会<strong>失速</strong>，必须缓过来才能再冲。</p></div>' +
+      '<div><h4>地形</h4><p>草地、沙地、泥地、浅滩、上坡、下坡各有不同的速度与耗力影响。「适应」属性越高，吃亏越少。</p></div>' +
+      '<div><h4>跟跑与阻挡</h4><p>贴在对手正后方可以省力；但同排被挡住就超不过去，得换道。</p></div>' +
+      '<div><h4>挥鞭</h4><p>短时间提速，每场次数有限（爆发越高效果越好）。</p></div>' +
+      '<div><h4>出闸</h4><p>号令响后再按键，反应越快起步越好。抢跑会被罚停。</p></div>' +
+      '<div><h4>耐力刻度</h4><p>耐力条上的竖线，是「按巡航跑完剩余赛程大约需要的耐力」。耐力高于它，才有余力冲刺。</p></div>' +
+      '<div><h4>日程与疲劳</h4><p>每场之间有 3 格日程：训练或休整各占 1 格。疲劳会削弱属性，还会拉低比赛当日的状态。</p></div>' +
+      '<div><h4>天气</h4><p>雨天全程更耗力，泥地与浅滩更难走；风沙天沙地更陷脚。部分马有对应的特性。</p></div>' +
+      '</div>' +
+      '<div class="row center mt"><button class="btn primary" data-act="' + (back || 'back-title') + '">明白了</button></div>' +
+      '</div></div>'
+    );
+  }
+
+  // ---------- 选马 ----------
+  function startNewCareer() {
+    G.career = {
+      v: 1, horse: null, bonus: { speed: 0, stamina: 0, accel: 0, adapt: 0 },
+      items: { shoe_light: false, shoe_soft: false, whip: false, tonic: 0 },
+      money: D.CAREER.startMoney, fatigue: 0, raceIdx: 0, slots: D.CAREER.slotsPerGap, rerolls: 1,
+      results: [], prizeTotal: 0, done: false
+    };
+    G.candidates = rollCandidates();
+    showSelect();
+  }
+
+  function showSelect() {
+    const cards = G.candidates.map((h) => {
+      const q = D.QUIRKS[h.quirk];
+      return '<div class="card">' +
+        '<canvas data-horse=\'' + JSON.stringify(h.colors) + '\'></canvas>' +
+        '<div class="row"><span class="name">' + esc(h.name) + '</span><span class="tag">' + q.name + '</span></div>' +
+        '<div class="desc">' + esc(h.desc) + '</div>' +
+        '<div class="quirk"><b>' + q.name + '</b>：' + q.desc + '</div>' +
+        statLines(h.stats) +
+        '<button class="btn primary mt" data-act="pick" data-id="' + h.id + '">就选它</button>' +
+        '</div>';
+    }).join('');
+    setScreen(
+      '<div class="screen"><div class="panel wide">' +
+      '<h2>相马</h2><div class="sub mb">三匹马各有长短。特性无法更改，属性可以靠训练提升。</div>' +
+      '<div class="cards">' + cards + '</div>' +
+      '<div class="row center mt">' +
+      '<button class="btn ghost" data-act="reroll"' + (G.career.rerolls > 0 ? '' : ' disabled') + '>换一批（剩 ' + G.career.rerolls + ' 次）</button>' +
+      '<button class="btn ghost" data-act="back-title">返回</button></div>' +
+      '</div></div>'
+    );
+  }
+
+  function pickHorse(id) {
+    const h = G.candidates.find((c) => c.id === id);
+    if (!h) return;
+    G.career.horse = h;
+    saveCareer();
+    AU.coin();
+    showHub();
+  }
+
+  // ---------- 马房 ----------
+  function showHub() {
+    G.mode = 'career';
+    G.phase = 'idle';
+    hud.classList.add('hidden');
+    startDemo();
+    const c = G.career;
+    const race = D.RACES[c.raceIdx];
+    const q = D.QUIRKS[c.horse.quirk];
+    const W = D.WEATHER[race.weather];
+    const segs = S.buildCourse(race.dist, race.profile, race.courseSeed);
+    const eff = effStats(c);
+    const base = baseStats(c);
+    const rec = G.records[race.id];
+    const equip = [];
+    if (c.items.shoe_light) equip.push('轻蹄铁');
+    if (c.items.shoe_soft) equip.push('软蹄铁');
+    if (c.items.whip) equip.push('软鞭');
+    if (c.items.tonic > 0) equip.push('参汤×' + c.items.tonic);
+    const slots = '<span class="slots">' + Array.from({ length: D.CAREER.slotsPerGap }, (_, i) => '<i class="' + (i < c.slots ? 'on' : '') + '"></i>').join('') + '</span>';
+    const acts = D.TRAIN.map((t) => {
+      const disabled = c.slots <= 0 || c.money < t.cost || (t.stat && c.fatigue >= 85) || (t.stat && base[t.stat] >= D.CAREER.statMax);
+      return '<button class="act" data-act="train" data-id="' + t.id + '"' + (disabled ? ' disabled' : '') + '><b>' + t.name + '</b>' +
+        (t.cost ? '<small>¥' + t.cost + ' · 疲劳 +' + t.fatigue + '</small>' : '<small>免费 · 疲劳 ' + t.fatigue + '</small>') + '</button>';
+    }).join('');
+    const shop = D.SHOP.map((it) => {
+      const owned = it.once && c.items[it.id];
+      const disabled = owned || c.money < it.cost || (!it.once && c.items.tonic >= 2);
+      return '<button class="act" data-act="buy" data-id="' + it.id + '"' + (disabled ? ' disabled' : '') + '><b>' + it.name + '</b>' +
+        '<small>' + (owned ? '已拥有' : '¥' + it.cost + ' · ' + it.desc.replace('永久：', '')) + '</small></button>';
+    }).join('');
+    setScreen(
+      '<div class="screen"><div class="panel wide">' +
+      '<div class="row" style="justify-content:space-between;align-items:flex-end">' +
+      '<h2>马房 · 第 ' + (c.raceIdx + 1) + ' / ' + D.RACES.length + ' 场</h2>' +
+      '<div class="row"><span class="money">银两 ¥' + c.money + '</span><button class="btn ghost small" data-act="back-title">返回标题</button></div></div>' +
+      '<div class="hub">' +
+      '<div class="horse-box">' +
+      '<canvas data-horse=\'' + JSON.stringify(c.horse.colors) + '\'></canvas>' +
+      '<div class="row"><span style="font-family:var(--serif);font-size:1.7em">' + esc(c.horse.name) + '</span><span class="tag">' + q.name + '</span></div>' +
+      '<div class="quirk mb">' + q.desc + '</div>' +
+      statLines(eff, base) +
+      '<div class="sep"></div>' +
+      '<div class="stat-line"><span>疲劳</span><div class="bar"><i style="width:' + c.fatigue + '%;background:' + (c.fatigue >= 70 ? 'var(--red)' : c.fatigue >= 35 ? 'var(--gold)' : 'var(--green)') + '"></i></div><b>' + c.fatigue + '</b></div>' +
+      '<div class="sub">疲劳每点削弱 0.15 属性；达到 35 / 70 时，比赛当日状态再降一档。</div>' +
+      '<div class="sub mt">装备：' + (equip.length ? equip.join('、') : '无') + '</div>' +
+      '</div>' +
+      '<div class="col">' +
+      '<div class="race-box">' +
+      '<h3>' + esc(race.name) + ' <span class="tag">' + race.dist + ' 米</span> <span class="tag blue">' + W.name + '</span></h3>' +
+      '<div class="sub mb">' + esc(race.desc) + '</div>' +
+      stripHTML(segs, race.dist) + legendHTML() +
+      '<div class="row wrap mt" style="font-size:0.9em">' +
+      '<span>奖金：头名 ¥' + race.prize[0] + ' · 次名 ¥' + race.prize[1] + ' · 季军 ¥' + race.prize[2] + '</span>' +
+      '<span class="sub">' + W.name + '：' + W.desc + '</span>' +
+      '<span class="sub">' + (rec ? '本场纪录 ' + S.formatTime(rec) : '尚无纪录') + '</span>' +
+      '</div></div>' +
+      '<div><h3>日程 ' + slots + ' <span class="sub" style="font-family:var(--sans);font-size:0.8em">每场之间 3 格，训练或休整各占 1 格</span></h3>' +
+      '<div class="act-grid">' + acts + '</div></div>' +
+      '<div><h3>商铺 <span class="sub" style="font-family:var(--sans);font-size:0.8em">不占日程</span></h3>' +
+      '<div class="act-grid" style="grid-template-columns:repeat(4,1fr)">' + shop + '</div></div>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn primary" data-act="to-pre" style="font-size:1.25em">出赛 ▶</button></div>' +
+      '</div></div></div></div>'
+    );
+  }
+
+  function doTrain(id) {
+    const c = G.career;
+    const t = D.TRAIN.find((x) => x.id === id);
+    if (!t || c.slots <= 0 || c.money < t.cost) { AU.deny(); return; }
+    if (t.stat && (c.fatigue >= 85 || baseStats(c)[t.stat] >= D.CAREER.statMax)) { AU.deny(); return; }
+    c.slots--;
+    c.money -= t.cost;
+    c.fatigue = clamp(c.fatigue + t.fatigue, 0, 100);
+    if (t.stat) {
+      c.bonus[t.stat] += D.CAREER.trainGain;
+      toast(D.STAT_NAMES[t.stat] + ' +' + D.CAREER.trainGain + '，疲劳 +' + t.fatigue);
+      AU.coin();
+    } else {
+      toast('休整完毕，疲劳 ' + t.fatigue);
+      AU.click();
+    }
+    saveCareer();
+    showHub();
+  }
+
+  function doBuy(id) {
+    const c = G.career;
+    const it = D.SHOP.find((x) => x.id === id);
+    if (!it || c.money < it.cost) { AU.deny(); return; }
+    if (it.once && c.items[id]) { AU.deny(); return; }
+    if (!it.once && c.items.tonic >= 2) { AU.deny(); return; }
+    c.money -= it.cost;
+    if (it.once) c.items[id] = true; else c.items.tonic++;
+    toast('购得 ' + it.name);
+    AU.coin();
+    saveCareer();
+    showHub();
+  }
+
+  // ---------- 对手 ----------
+  function buildRivals(tier, aiBase, count) {
+    const r = S.mulberry32(Math.floor(rnd() * 1e9));
+    const names = shuffle(D.RIVAL_NAMES.slice());
+    const coats = shuffle(D.RIVAL_COATS.slice());
+    const silks = shuffle(D.SILKS.slice());
+    const lanes = shuffle([0, 1, 2, 4, 5]);
+    const styles = shuffle(['front', 'stalker', 'closer', 'stalker', 'closer']);
+    const list = [];
+    for (let i = 0; i < count; i++) {
+      const ace = i === 0;
+      list.push({
+        id: 'r' + i, name: names[i], isPlayer: false, ace: ace,
+        stats: S.makeAIStats(tier, r, aiBase, ace ? 'ace' : 'rest'),
+        ai: S.makeAI(tier, r, styles[i]),
+        colors: Object.assign({}, coats[i % coats.length], { silks: silks[i], silks2: i % 2 ? '#f4f4f4' : '#22252b' }),
+        lane: lanes[i], form: ace ? Math.round(r()) : Math.round(r() * 2 - 1)
+      });
+    }
+    return list;
+  }
+
+  // ---------- 赛前 ----------
+  function showPre() {
+    const c = G.career;
+    const race = D.RACES[c.raceIdx];
+    const W = D.WEATHER[race.weather];
+    const segs = S.buildCourse(race.dist, race.profile, race.courseSeed);
+    const stats = effStats(c);
+    const form = clamp(Math.round(rnd() * 2 - 1) - Math.floor(c.fatigue / 35), -2, 2);
+    const rivals = buildRivals(race.tier, race.aiBase, 5);
+    G.cfg = {
+      kind: 'career', race: race, dist: race.dist, profile: race.profile, courseSeed: race.courseSeed,
+      weather: race.weather, name: race.name,
+      player: {
+        id: 'player', name: c.horse.name, isPlayer: true, stats: stats, quirk: c.horse.quirk,
+        colors: c.horse.colors, lane: 3, form: form, tonic: c.items.tonic > 0, extraWhip: c.items.whip ? 1 : 0,
+        gateDelay: 99, startV: 0
+      },
+      rivals: rivals
+    };
+    renderPre(stats, form, segs, W, c.horse.quirk, c.items);
+  }
+
+  function renderPre(stats, form, segs, W, quirk, items) {
+    const cfg = G.cfg;
+    const q = D.QUIRKS[quirk];
+    const rows = cfg.rivals.map((r) =>
+      '<tr><td><span class="swatch" style="background:' + r.colors.silks + '"></span>' + esc(r.name) +
+      (r.ace ? ' <span class="tag red">劲敌</span>' : '') + '</td>' +
+      '<td>' + STYLE_NAME[r.ai.style] + '</td><td>' + FORM_NAME[r.form] + '</td>' +
+      '<td class="num">' + r.stats.speed + '</td><td class="num">' + r.stats.stamina + '</td><td class="num">' + r.stats.adapt + '</td></tr>'
+    ).join('');
+    const whips = 4 + (items && items.whip ? 1 : 0);
+    setScreen(
+      '<div class="screen"><div class="panel wide">' +
+      '<h2>' + esc(cfg.name) + ' · 赛前 <span class="tag">' + cfg.dist + ' 米</span> <span class="tag blue">' + W.name + '</span></h2>' +
+      '<div class="row" style="align-items:flex-start;gap:1.6em">' +
+      '<div class="grow">' +
+      stripHTML(segs, cfg.dist) + legendHTML() +
+      '<div class="sub mt">' + W.name + '：' + W.desc + '</div>' +
+      '<h3 class="mt">对手</h3>' +
+      '<table class="tbl"><thead><tr><th>马名</th><th>跑法</th><th>状态</th><th class="num">速度</th><th class="num">耐力</th><th class="num">适应</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="sub mt">领跑：前段就发力；居中：跟着走；后追：先省力，最后才冲。</div>' +
+      '</div>' +
+      '<div style="width:19em;flex:0 0 auto">' +
+      '<div class="horse-box">' +
+      '<canvas data-horse=\'' + JSON.stringify(cfg.player.colors) + '\'></canvas>' +
+      '<div class="row"><span style="font-family:var(--serif);font-size:1.6em">' + esc(cfg.player.name) + '</span><span class="tag">' + q.name + '</span></div>' +
+      '<div class="quirk mb">' + q.desc + '</div>' +
+      statLines(stats) +
+      '<div class="sep"></div>' +
+      '<div>今日状态：<b>' + FORM_NAME[form] + '</b>' + (form > 0 ? ' <span class="tag green">状态好</span>' : form < 0 ? ' <span class="tag red">状态差</span>' : '') + '</div>' +
+      '<div class="sub">挥鞭 ' + whips + ' 次' + (cfg.player.tonic ? ' · 参汤生效（耐力 +15%）' : '') + '</div>' +
+      '</div>' +
+      '<button class="btn primary mt" data-act="start-race" style="width:100%;font-size:1.3em">开闸！</button>' +
+      '<button class="btn ghost small mt" data-act="hub" style="width:100%">再准备一下</button>' +
+      '</div></div></div></div>'
+    );
+  }
+
+  // ---------- 快速比赛 ----------
+  const QUICK_DISTS = [800, 1000, 1300, 1700, 2000];
+  const QUICK_BASE = { 800: 48, 1000: 48, 1300: 49, 1700: 51, 2000: 52 };
+  const QUICK_TIER = { 800: 0, 1000: 1, 1300: 2, 1700: 3, 2000: 4 };
+  const DIFF_NAME = ['轻松', '标准', '硬仗'];
+
+  function showQuick() {
+    G.mode = 'quick';
+    G.phase = 'idle';
+    hud.classList.add('hidden');
+    startDemo();
+    const q = G.quick;
+    const cards = D.HORSES.map((h) =>
+      '<button class="act' + (h.id === q.horseId ? ' sel' : '') + '" data-act="q-horse" data-id="' + h.id + '" style="' + (h.id === q.horseId ? 'border-color:var(--red);background:#fff3dc;' : '') + '">' +
+      '<canvas data-horse=\'' + JSON.stringify(colorsOf(h)) + '\' style="width:100%;height:4.2em;display:block"></canvas>' +
+      '<b>' + h.name + '</b><small>' + D.QUIRKS[h.quirk].name + '</small></button>'
+    ).join('');
+    const dists = QUICK_DISTS.map((d) =>
+      '<button class="btn small ' + (d === q.dist ? 'primary' : 'ghost') + '" data-act="q-dist" data-id="' + d + '">' + d + ' 米</button>'
+    ).join('');
+    const ws = [['random', '随机'], ['sunny', '晴'], ['rain', '雨'], ['sandstorm', '风沙']].map((w) =>
+      '<button class="btn small ' + (w[0] === q.weather ? 'primary' : 'ghost') + '" data-act="q-weather" data-id="' + w[0] + '">' + w[1] + '</button>'
+    ).join('');
+    const ds = DIFF_NAME.map((n, i) =>
+      '<button class="btn small ' + (i === q.diff ? 'primary' : 'ghost') + '" data-act="q-diff" data-id="' + i + '">' + n + '</button>'
+    ).join('');
+    const h = D.HORSES.find((x) => x.id === q.horseId);
+    setScreen(
+      '<div class="screen"><div class="panel wide">' +
+      '<h2>快速比赛</h2>' +
+      '<div class="sub mb">选马、选赛程，赛道由系统随机生成。不影响生涯存档。</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(8,1fr);gap:0.4em">' + cards + '</div>' +
+      '<div class="row mt" style="align-items:flex-start">' +
+      '<div style="width:15em" class="horse-box"><div class="quirk"><b>' + D.QUIRKS[h.quirk].name + '</b>：' + D.QUIRKS[h.quirk].desc + '</div><div class="mt">' + statLines(h.base) + '</div></div>' +
+      '<div class="col grow">' +
+      '<div><h3>赛程</h3><div class="row wrap">' + dists + '</div></div>' +
+      '<div><h3>天气</h3><div class="row wrap">' + ws + '</div></div>' +
+      '<div><h3>对手强度</h3><div class="row wrap">' + ds + '</div></div>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn ghost" data-act="back-title">返回</button>' +
+      '<button class="btn primary" data-act="quick-start" style="font-size:1.25em">开赛 ▶</button></div>' +
+      '</div></div></div></div>'
+    );
+  }
+
+  function randomProfile(dist) {
+    const n = Math.max(4, Math.round(dist / 160));
+    const bag = ['grass', 'sand', 'mud', 'water', 'up', 'down'];
+    const p = [];
+    let last = '';
+    for (let i = 0; i < n; i++) {
+      let t;
+      do { t = bag[Math.floor(rnd() * bag.length)]; } while (t === last && rnd() < 0.6);
+      p.push(t); last = t;
+    }
+    return p;
+  }
+
+  function startQuickRace() {
+    const q = G.quick;
+    const h = D.HORSES.find((x) => x.id === q.horseId);
+    const dist = q.dist;
+    const weather = q.weather === 'random' ? ['sunny', 'rain', 'sandstorm'][Math.floor(rnd() * 3)] : q.weather;
+    const seed = Math.floor(rnd() * 100000) + 1;
+    const profile = randomProfile(dist);
+    const tier = QUICK_TIER[dist];
+    const aiBase = QUICK_BASE[dist] + (q.diff - 1) * 4;
+    const form = Math.round(rnd() * 2 - 1);
+    const rivals = buildRivals(tier, aiBase, 5);
+    const race = { id: 'q' + dist, name: '快速赛 · ' + dist + ' 米', dist: dist, tier: tier, prize: [0, 0, 0], consolation: 0 };
+    G.cfg = {
+      kind: 'quick', race: race, dist: dist, profile: profile, courseSeed: seed, weather: weather, name: race.name,
+      player: {
+        id: 'player', name: h.name, isPlayer: true, stats: Object.assign({}, h.base), quirk: h.quirk,
+        colors: colorsOf(h), lane: 3, form: form, tonic: false, extraWhip: 0, gateDelay: 99, startV: 0
+      },
+      rivals: rivals
+    };
+    const segs = S.buildCourse(dist, profile, seed);
+    renderPre(Object.assign({}, h.base), form, segs, D.WEATHER[weather], h.quirk, null);
+    const btn = $('[data-act="start-race"]', overlay);
+    if (btn) btn.textContent = '开闸！';
+    const back = $('[data-act="hub"]', overlay);
+    if (back) { back.textContent = '返回设置'; back.dataset.act = 'quick'; }
+  }
+
+  // ---------- 比赛 ----------
+  function startDemo() {
+    const dist = 1000;
+    const seed = Math.floor(rnd() * 100000) + 1;
+    const weather = ['sunny', 'sunny', 'rain', 'sandstorm'][Math.floor(rnd() * 4)];
+    const r = S.mulberry32(Math.floor(rnd() * 1e9));
+    const names = shuffle(D.RIVAL_NAMES.slice());
+    const coats = shuffle(D.RIVAL_COATS.slice());
+    const silks = shuffle(D.SILKS.slice());
+    const lanes = shuffle([0, 1, 2, 3, 4, 5]);
+    const horses = [];
+    for (let i = 0; i < 6; i++) {
+      horses.push({
+        id: 'd' + i, name: names[i], stats: S.makeAIStats(2, r, 55, i === 0 ? 'ace' : 'rest'),
+        ai: S.makeAI(2, r), colors: Object.assign({}, coats[i % coats.length], { silks: silks[i], silks2: '#f4f4f4' }),
+        lane: lanes[i], form: Math.round(r() * 2 - 1)
+      });
+    }
+    const R = S.createRace({ dist: dist, profile: randomProfile(dist), courseSeed: seed, weather: weather, horses: horses, seed: seed });
+    R.started = true;
+    G.R = R;
+    G.player = null;
+    G.mode = 'demo';
+    G.phase = 'idle';
+    G.camX = -7;
+    G.cfg = { name: '演示', dist: dist, weather: weather };
+  }
+
+  function startRace() {
+    const cfg = G.cfg;
+    AU.resume();
+    const horses = [cfg.player].concat(cfg.rivals);
+    horses.forEach((h, i) => { h.number = h.lane + 1; });
+    const R = S.createRace({
+      dist: cfg.dist, profile: cfg.profile, courseSeed: cfg.courseSeed, weather: cfg.weather,
+      horses: horses, seed: Math.floor(rnd() * 1e6) + 1
+    });
+    G.R = R;
+    G.player = R.horses[0];
+    G.phase = 'countdown';
+    G.cdT = 0;
+    G.cdShown = -1;
+    G.falseStart = false;
+    G.playerGo = false;
+    G.finishWait = 0;
+    G.acc = 0;
+    G.paused = false;
+    G.last300 = false;
+    G.hintT = 0;
+    G.camX = -9;
+    G.mode = cfg.kind;
+    setScreen('');
+    hud.classList.remove('hidden');
+    $('#hud-race').textContent = cfg.name + ' · ' + cfg.dist + ' 米 · ' + D.WEATHER[cfg.weather].name;
+    // 进度条底色 = 赛道地形
+    const stops = [];
+    for (const s of R.segs) {
+      if (s.start >= R.dist) break;
+      const a = (s.start / R.dist * 100).toFixed(2), b = (Math.min(s.end, R.dist) / R.dist * 100).toFixed(2);
+      stops.push(D.TERRAIN[s.type].color + ' ' + a + '% ' + b + '%');
+    }
+    $('#prog-bar').style.background = 'linear-gradient(90deg,' + stops.join(',') + ')';
+    const dots = $('#prog-dots');
+    dots.innerHTML = '';
+    for (const h of R.horses) {
+      const i = document.createElement('i');
+      i.style.background = h.colors.silks;
+      if (h.isPlayer) i.className = 'me';
+      dots.appendChild(i);
+      h._dot = i;
+    }
+    $('#whips').innerHTML = '';
+    for (let i = 0; i < G.player.whipsMax; i++) $('#whips').appendChild(document.createElement('i'));
+    updateHud(true);
+  }
+
+  function go() {
+    const p = G.player;
+    G.R.started = true;
+    G.phase = 'running';
+    G.goTime = performance.now();
+    showBanner('开闸！', 'gold', 700);
+    AU.go();
+    if (G.falseStart) {
+      p.gateDelay = 0.9; p.startV = 0.5; G.playerGo = true;
+      setTimeout(() => { if (G.phase === 'running') showBanner('抢跑罚停 0.9 秒', 'red small', 1300); }, 350);
+    }
+  }
+
+  function onRaceKey(k) {
+    if (k === 'pause') { togglePause(); return; }
+    if (G.paused) return;
+    AU.resume();
+    if (G.phase === 'countdown') {
+      if (!G.falseStart) {
+        G.falseStart = true;
+        showBanner('抢跑！', 'red small', 900);
+        AU.deny();
+      }
+      return;
+    }
+    if (G.phase !== 'running') return;
+    const R = G.R, p = G.player;
+    if (!G.playerGo) {
+      G.playerGo = true;
+      const rt = (performance.now() - G.goTime) / 1000;
+      p.gateDelay = clamp(rt, 0.03, 1.2);
+      p.startV = rt < 0.22 ? 6.5 : rt < 0.45 ? 5 : rt < 0.8 ? 3 : 1.5;
+      const msg = rt < 0.22 ? '完美出闸！' : rt < 0.45 ? '出闸不错' : rt < 0.8 ? '出闸稍慢' : '出闸慢了';
+      showBanner(msg, rt < 0.22 ? 'gold small' : 'small', 900);
+      if (k === 'whip') return;
+    }
+    if (p.finished) return;
+    if (k === 'up') { if (S.changeLane(R, p, -1)) AU.click(); }
+    else if (k === 'down') { if (S.changeLane(R, p, 1)) AU.click(); }
+    else if (k === 'fast') { if (S.setPace(R, p, p.pace + 1)) AU.click(); else AU.deny(); }
+    else if (k === 'slow') { if (S.setPace(R, p, p.pace - 1)) AU.click(); else AU.deny(); }
+    else if (k === 'whip') { if (S.whip(R, p)) AU.whip(); else AU.deny(); }
+  }
+
+  function togglePause() {
+    if (G.phase !== 'countdown' && G.phase !== 'running') return;
+    G.paused = !G.paused;
+    if (G.paused) {
+      setScreen(
+        '<div class="screen"><div class="panel narrow center">' +
+        '<h2>暂停</h2>' +
+        '<div class="col" style="align-items:center">' +
+        '<button class="btn primary" data-act="resume">继续比赛</button>' +
+        '<button class="btn ghost" data-act="help-race">玩法说明</button>' +
+        '<button class="btn ghost" data-act="quit-race">放弃比赛</button>' +
+        '</div></div></div>'
+      );
+    } else {
+      setScreen('');
+    }
+  }
+
+  function quitRace() {
+    G.paused = false;
+    G.phase = 'idle';
+    hud.classList.add('hidden');
+    if (G.mode === 'career') showHub(); else showQuick();
+  }
+
+  function updateHud(force) {
+    const R = G.R, p = G.player;
+    if (!R || !p) return;
+    const ratio = clamp(p.stamina / p.maxStamina, 0, 1);
+    const needC = p.finished ? 0 : S.estimateNeed(R, p, 1);
+    const needS = p.finished ? 0 : S.estimateNeed(R, p, 2);
+    const needR = clamp(needC / p.maxStamina, 0, 1);
+    const fill = $('#st-fill');
+    fill.style.width = (ratio * 100).toFixed(1) + '%';
+    fill.className = 'st-fill' + (p.exhausted || ratio < needR ? ' bad' : ratio < 0.35 ? ' warn' : '');
+    $('#st-need').style.left = (needR * 100).toFixed(1) + '%';
+    $('#st-num').textContent = Math.round(p.stamina) + ' / ' + Math.round(p.maxStamina);
+    $$('.pace-seg').forEach((e) => e.classList.toggle('on', +e.dataset.p === p.pace));
+    const whips = $$('#whips i');
+    whips.forEach((e, i) => e.classList.toggle('used', i >= p.whipsLeft));
+    $('#hud-speed').textContent = Math.round(p.v * 3.6);
+    const remain = Math.max(0, R.dist - p.pos);
+    $('#hud-remain').textContent = '剩余 ' + Math.round(remain) + ' 米';
+    // 状态提示
+    const st = [];
+    st.push(D.TERRAIN[p.terrain].name);
+    if (p.exhausted) st.push('失速恢复中');
+    else if (p.stamina > needS && remain < 500) st.push('可全力冲刺');
+    else if (p.stamina < needC) st.push('耐力不足，宜蓄力');
+    else st.push('耐力够用');
+    if (p.draft > 0.15) st.push('跟跑省力');
+    if (p.blockedBy) st.push('被挡');
+    $('#hb-status').textContent = st.join(' · ');
+    // 进度点
+    for (const h of R.horses) {
+      if (h._dot) h._dot.style.left = (clamp(h.pos / R.dist, 0, 1) * 100).toFixed(2) + '%';
+    }
+    if (force || G.hudT <= 0) {
+      G.hudT = 0.2;
+      const lead = R.order[0];
+      $('#hud-rank').innerHTML = R.order.map((h, i) => {
+        let gap = '';
+        if (h.finished) gap = S.formatTime(h.finishTime);
+        else if (i > 0) gap = '-' + Math.max(0, lead.pos - h.pos).toFixed(1) + 'm';
+        return '<div class="' + (h.isPlayer ? 'me' : '') + '"><span class="n">' + (i + 1) + '</span>' +
+          '<span class="swatch" style="background:' + h.colors.silks + '"></span><span>' + esc(h.name) + '</span>' +
+          '<span class="gap">' + gap + '</span></div>';
+      }).join('');
+    }
+  }
+
+  function updateRace(dt) {
+    const R = G.R, p = G.player;
+    if (G.phase === 'countdown') {
+      G.cdT += dt;
+      const n = Math.floor(G.cdT / 0.8);
+      if (n !== G.cdShown) {
+        G.cdShown = n;
+        if (n < 3) { showBanner(String(3 - n), '', 700); AU.count(); }
+        else go();
+      }
+      return;
+    }
+    if (G.phase !== 'running') return;
+    G.acc += dt;
+    let steps = 0;
+    while (G.acc >= 1 / 60 && steps < 5) {
+      S.step(R, 1 / 60);
+      G.acc -= 1 / 60;
+      steps++;
+    }
+    if (steps === 5) G.acc = 0;
+
+    // 出闸兜底
+    if (!G.playerGo && R.t > 1.2) {
+      G.playerGo = true;
+      p.gateDelay = 1.2; p.startV = 1.5;
+      showBanner('出闸慢了', 'small', 900);
+    }
+    // 事件
+    for (const e of R.events) {
+      if (e.type === 'whip') { if (e.id === p.id) AU.whip(); }
+      else if (e.type === 'exhaust') { if (e.id === p.id) { AU.exhaust(); showBanner('失速！', 'red small', 1200); } }
+      else if (e.type === 'finish') {
+        if (e.id === p.id) {
+          showBanner('第 ' + e.place + ' 名！', e.place === 1 ? 'gold' : '', 2200);
+          AU.fanfare(e.place === 1);
+          AU.cheer();
+        } else if (e.place === 1) AU.cheer();
+      }
+    }
+    R.events.length = 0;
+
+    // 蹄声
+    if (!p.finished && p.v > 2) {
+      G.hoofPh += dt / (0.5 * 18 / Math.max(p.v, 6));
+      const marks = [0, 0.18, 0.36];
+      for (const m of marks) {
+        if (G.hoofPh >= m && G.hoofPh - dt / (0.5 * 18 / Math.max(p.v, 6)) < m) AU.hoof();
+      }
+      if (G.hoofPh >= 1) G.hoofPh -= 1;
+    }
+
+    // 提示
+    const remain = R.dist - p.pos;
+    if (!G.last300 && remain <= 300 && remain > 0) {
+      G.last300 = true;
+      showBanner('最后 300 米！', 'small', 1100);
+    }
+    G.hintT -= dt;
+    if (p.blockedBy && G.hintT <= 0 && !p.finished) {
+      G.hintT = 4;
+      showBanner('被挡住了，换道！', 'small', 900);
+    }
+
+    G.hudT -= dt;
+    updateHud(false);
+
+    if (p.finished) {
+      G.finishWait += dt;
+      if (R.over || G.finishWait > 6) {
+        S.finalize(R);
+        G.phase = 'done';
+        endRace();
+      }
+    }
+  }
+
+  function orderTable() {
+    const R = G.R;
+    const best = R.order[0].finishTime;
+    return '<table class="tbl"><thead><tr><th>名次</th><th>马名</th><th class="num">用时</th><th class="num">差距</th></tr></thead><tbody>' +
+      R.order.map((h, i) => '<tr class="' + (h.isPlayer ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="swatch" style="background:' + h.colors.silks + '"></span>' +
+        esc(h.name) + (h.isPlayer ? ' <span class="tag">我</span>' : '') + '</td><td class="num">' + S.formatTime(h.finishTime) + '</td><td class="num">' +
+        (i === 0 ? '—' : '+' + (h.finishTime - best).toFixed(2)) + '</td></tr>').join('') + '</tbody></table>';
+  }
+
+  function endRace() {
+    hud.classList.add('hidden');
+    if (G.cfg.kind === 'career') endCareerRace(); else endQuickRace();
+  }
+
+  function endCareerRace() {
+    const c = G.career, race = G.cfg.race, p = G.player;
+    const place = p.place;
+    const prize = place <= 3 ? race.prize[place - 1] : race.consolation;
+    const old = G.records[race.id];
+    const isRec = !old || p.finishTime < old;
+    if (isRec) { G.records[race.id] = p.finishTime; save(REC_KEY, G.records); }
+    const fatAdd = Math.round(D.CAREER.fatiguePerRace + D.CAREER.fatiguePerKm * race.dist / 1000);
+    c.money += prize;
+    c.prizeTotal += prize;
+    c.fatigue = clamp(c.fatigue + fatAdd, 0, 100);
+    c.items.tonic = 0;
+    c.results.push({ raceId: race.id, place: place, time: p.finishTime });
+    c.raceIdx++;
+    c.slots = D.CAREER.slotsPerGap;
+    const last = c.raceIdx >= D.RACES.length;
+    if (last) c.done = true;
+    saveCareer();
+    setScreen(
+      '<div class="screen"><div class="panel">' +
+      '<div class="row" style="justify-content:space-between;align-items:flex-end">' +
+      '<div><div class="sub">' + esc(race.name) + ' · ' + race.dist + ' 米</div><div class="big-place">第 ' + place + ' 名</div></div>' +
+      '<div style="text-align:right"><div>用时 <b>' + S.formatTime(p.finishTime) + '</b>' + (isRec ? ' <span class="tag red">个人最佳</span>' : '') + '</div>' +
+      '<div>奖金 <span class="money">¥' + prize + '</span></div><div class="sub">疲劳 +' + fatAdd + '（现 ' + c.fatigue + '）</div></div></div>' +
+      '<div class="mt">' + orderTable() + '</div>' +
+      '<div class="row center mt">' +
+      (last ? '<button class="btn primary" data-act="career-end">查看生涯总结</button>' : '<button class="btn primary" data-act="hub">回到马房</button>') +
+      '</div></div></div>'
+    );
+  }
+
+  function endQuickRace() {
+    const p = G.player, cfg = G.cfg;
+    setScreen(
+      '<div class="screen"><div class="panel">' +
+      '<div class="row" style="justify-content:space-between;align-items:flex-end">' +
+      '<div><div class="sub">' + esc(cfg.name) + ' · ' + D.WEATHER[cfg.weather].name + '</div><div class="big-place">第 ' + p.place + ' 名</div></div>' +
+      '<div style="text-align:right"><div>用时 <b>' + S.formatTime(p.finishTime) + '</b></div></div></div>' +
+      '<div class="mt">' + orderTable() + '</div>' +
+      '<div class="row center mt">' +
+      '<button class="btn primary" data-act="quick-start">再来一场</button>' +
+      '<button class="btn ghost" data-act="quick">更换设置</button>' +
+      '<button class="btn ghost" data-act="back-title">返回标题</button>' +
+      '</div></div></div>'
+    );
+  }
+
+  function showCareerEnd() {
+    const c = G.career;
+    const wins = c.results.filter((r) => r.place === 1).length;
+    const title = wins >= 5 ? '一代伯乐' : wins === 4 ? '名满天下' : wins === 3 ? '一方名宿' : wins >= 1 ? '小有名气' : '初出茅庐';
+    const rows = c.results.map((r) => {
+      const race = D.RACES.find((x) => x.id === r.raceId);
+      return '<tr><td>' + esc(race.name) + '</td><td class="num">' + race.dist + ' 米</td><td class="num">第 ' + r.place + ' 名</td><td class="num">' + S.formatTime(r.time) + '</td></tr>';
+    }).join('');
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 忽略 */ }
+    setScreen(
+      '<div class="screen"><div class="panel">' +
+      '<div class="center"><div class="sub">' + esc(c.horse.name) + ' 的赛马生涯</div><h1 class="title" style="font-size:3.4em">' + title + '</h1>' +
+      '<div class="sub">头名 ' + wins + ' / ' + c.results.length + ' 场　累计奖金 <span class="money">¥' + c.prizeTotal + '</span></div></div>' +
+      '<div class="mt"><table class="tbl"><thead><tr><th>赛事</th><th class="num">赛程</th><th class="num">名次</th><th class="num">用时</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="row center mt"><button class="btn primary" data-act="new-career">新的生涯</button><button class="btn ghost" data-act="back-title">返回标题</button></div>' +
+      '</div></div>'
+    );
+  }
+
+  // ---------- 主循环 ----------
+  function frame(ts) {
+    const dt = Math.min(0.05, (ts - G.lastTs) / 1000 || 0);
+    G.lastTs = ts;
+    G.time += dt;
+    const R = G.R;
+    if (R && !G.paused) {
+      if (G.mode === 'demo' && G.phase === 'idle') {
+        G.acc += dt;
+        let steps = 0;
+        while (G.acc >= 1 / 60 && steps < 5) { S.step(R, 1 / 60); G.acc -= 1 / 60; steps++; }
+        R.events.length = 0;
+        if (R.over || R.t > 90) startDemo();
+      } else if (G.phase === 'countdown' || G.phase === 'running') {
+        updateRace(dt);
+      } else if (G.phase === 'done') {
+        G.acc += dt;
+        let steps = 0;
+        while (G.acc >= 1 / 60 && steps < 5) { S.step(R, 1 / 60); G.acc -= 1 / 60; steps++; }
+        R.events.length = 0;
+      }
+      // 镜头
+      const cur = G.R;
+      let focus = G.player || cur.order[0];
+      if (G.mode === 'demo') focus = cur.order[0];
+      const target = Math.max(-9, focus.pos - RN.VIEW_M * (G.mode === 'demo' ? 0.42 : 0.36));
+      G.camX += (target - G.camX) * Math.min(1, dt * 6);
+      const p = G.player;
+      RN.draw(cur, {
+        camX: G.camX,
+        time: G.time,
+        weatherKey: cur.weatherKey,
+        raceName: (G.cfg && G.cfg.name) || '演示',
+        gateOpen: cur.started ? clamp(cur.t / 0.5, 0, 1) : 0,
+        sprint: !!(p && !p.finished && G.phase === 'running' && (p.pace === 2 || p.whipTime > 0))
+      });
+    }
+    // 预览马动画
+    if (G.previews.length) {
+      for (const pv of G.previews) {
+        pv.ph += dt * 9;
+        RN.drawHorsePreview(pv.cv, pv.colors, pv.ph, 1);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- 输入 ----------
+  const KEYMAP = {
+    ArrowUp: 'up', KeyW: 'up',
+    ArrowDown: 'down', KeyS: 'down',
+    ArrowRight: 'fast', KeyD: 'fast',
+    ArrowLeft: 'slow', KeyA: 'slow',
+    Space: 'whip', KeyJ: 'whip',
+    KeyP: 'pause', Escape: 'pause'
+  };
+
+  window.addEventListener('keydown', (e) => {
+    const k = KEYMAP[e.code];
+    if (!k) return;
+    if (G.phase === 'countdown' || G.phase === 'running') {
+      e.preventDefault();
+      if (e.repeat && k !== 'pause') return;
+      onRaceKey(k);
+    }
+  });
+
+  $$('.touch button').forEach((b) => {
+    b.addEventListener('click', (e) => { e.preventDefault(); onRaceKey(b.dataset.key); });
+  });
+  $('#pace').addEventListener('click', (e) => {
+    const seg = e.target.closest('.pace-seg');
+    if (!seg || !G.player || G.phase !== 'running') return;
+    const p = G.player;
+    if (S.setPace(G.R, p, +seg.dataset.p)) AU.click(); else AU.deny();
+  });
+  $('#btn-pause').addEventListener('click', () => togglePause());
+
+  overlay.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-act]');
+    if (!t || t.disabled) return;
+    e.preventDefault();
+    AU.resume();
+    const act = t.dataset.act;
+    const id = t.dataset.id;
+    switch (act) {
+      case 'new-career': AU.click(); startNewCareer(); break;
+      case 'continue': { const c = loadCareer(); if (c) { G.career = c; AU.click(); showHub(); } else startNewCareer(); break; }
+      case 'quick': AU.click(); showQuick(); break;
+      case 'help': AU.click(); showHelp('back-title'); break;
+      case 'help-race': showHelp('resume-help'); break;
+      case 'resume-help': togglePause(); break;
+      case 'back-title': AU.click(); showTitle(); break;
+      case 'pick': pickHorse(id); break;
+      case 'reroll':
+        if (G.career.rerolls > 0) { G.career.rerolls--; G.candidates = rollCandidates(); AU.click(); showSelect(); }
+        break;
+      case 'train': doTrain(id); break;
+      case 'buy': doBuy(id); break;
+      case 'to-pre': AU.click(); showPre(); break;
+      case 'hub': AU.click(); showHub(); break;
+      case 'start-race': startRace(); break;
+      case 'resume': togglePause(); break;
+      case 'quit-race': quitRace(); break;
+      case 'career-end': AU.click(); showCareerEnd(); break;
+      case 'q-horse': G.quick.horseId = id; AU.click(); showQuick(); break;
+      case 'q-dist': G.quick.dist = +id; AU.click(); showQuick(); break;
+      case 'q-weather': G.quick.weather = id; AU.click(); showQuick(); break;
+      case 'q-diff': G.quick.diff = +id; AU.click(); showQuick(); break;
+      case 'quick-start': AU.click(); startQuickRace(); break;
+      case 'toggle-mute':
+        G.settings.muted = !G.settings.muted;
+        AU.setMuted(G.settings.muted);
+        save(SET_KEY, G.settings);
+        showTitle();
+        break;
+    }
+  });
+
+  window.addEventListener('resize', () => RN.resize());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && (G.phase === 'countdown' || G.phase === 'running') && !G.paused) togglePause();
+  });
+
+  // ---------- 启动 ----------
+  // 调试入口（开发测试用）：window.BOLE_DEBUG.startCustom({dist, profile, weather, seed, stats, quirk})
+  window.BOLE_DEBUG = {
+    G: G,
+    startCustom: function (o) {
+      o = o || {};
+      const dist = o.dist || 1300;
+      const profile = o.profile || randomProfile(dist);
+      const weather = o.weather || 'sunny';
+      const seed = o.seed || 7;
+      const tier = QUICK_TIER[dist] != null ? QUICK_TIER[dist] : 2;
+      const aiBase = o.aiBase != null ? o.aiBase : (QUICK_BASE[dist] || 55);
+      const rivals = buildRivals(tier, aiBase, 5);
+      G.cfg = {
+        kind: 'quick', race: { id: 'dbg', name: '测试赛', dist: dist, tier: tier, prize: [0, 0, 0], consolation: 0 },
+        dist: dist, profile: profile, courseSeed: seed, weather: weather, name: '测试赛',
+        player: {
+          id: 'player', name: '测试马', isPlayer: true,
+          stats: o.stats || { speed: 60, stamina: 60, accel: 60, adapt: 60 }, quirk: o.quirk || null,
+          colors: colorsOf(D.HORSES[0]), lane: 3, form: 0, gateDelay: 99, startV: 0
+        },
+        rivals: rivals
+      };
+      startRace();
+    }
+  };
+
+  G.records = load(REC_KEY, {});
+  G.settings = Object.assign({ muted: false }, load(SET_KEY, {}));
+  AU.setMuted(G.settings.muted);
+  RN.init($('#stage'));
+  startDemo();
+  showTitle();
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>
